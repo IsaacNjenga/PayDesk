@@ -215,12 +215,12 @@
   min-height: 100vh;
   flex-direction: column;
   justify-content: center;
-  padding: 50px clamp(40px, 8vw, 124px);
+  padding: 10px clamp(40px, 8vw, 124px);
   background: var(--paydesk-bg);
 }
 
 .auth-form-wrap {
-  width: min(100%, 405px);
+  width: min(100%, 505px);
   margin: auto;
 }
 
@@ -258,7 +258,7 @@
 }
 
 .auth-form .ant-form-item {
-  margin-bottom: 17px;
+  margin-bottom: 10px;
 }
 
 .auth-form .ant-form-item-label > label,
@@ -273,11 +273,11 @@
 .auth-form .ant-input,
 .request-form .ant-input,
 .request-form .ant-input-number {
-  border-radius: 9px;
+  border-radius: 3px;
 }
 
 .auth-form .ant-input-affix-wrapper {
-  min-height: 45px;
+  min-height: 35px;
 }
 
 .auth-form .ant-input-prefix {
@@ -341,7 +341,7 @@
   display: flex;
   justify-content: space-between;
   gap: 18px;
-  margin-top: 35px;
+  margin-top: 8px;
   color: var(--paydesk-text-muted);
   font-size: 9px;
 }

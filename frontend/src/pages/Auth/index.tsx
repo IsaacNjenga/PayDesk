@@ -4,7 +4,6 @@ import {
   CheckCircleFilled,
   LockOutlined,
   MailOutlined,
-  SafetyCertificateOutlined,
   ShopOutlined,
   UserOutlined,
 } from "@ant-design/icons";
@@ -219,11 +218,6 @@ function Auth() {
               <ArrowRightOutlined />
             </Button>
           </Form>
-
-          <div className="auth-security">
-            <SafetyCertificateOutlined />
-            <span>Your business data stays yours</span>
-          </div>
         </div>
         <footer className="auth-footer">
           <span>© {new Date().getFullYear()} PayDesk</span>

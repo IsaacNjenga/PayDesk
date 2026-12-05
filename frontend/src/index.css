@@ -52,3 +52,35 @@ input:focus-visible {
   color: #fff;
   background: #12a66a;
 }
+
+
+:root,
+[data-theme="light"] {
+  --scrollbar-track: #fff;
+  --scrollbar-thumb: #0aa86c;
+}
+
+[data-theme="dark"] {
+  --scrollbar-track: #0d1712;
+  --scrollbar-thumb: #0aa86c;
+}
+
+
+
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #087f50;
+}

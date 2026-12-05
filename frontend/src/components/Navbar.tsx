@@ -2,13 +2,12 @@ import {
   AppstoreOutlined,
   DownOutlined,
   LeftOutlined,
-  LinkOutlined,
   LogoutOutlined,
   MoonOutlined,
   RightOutlined,
   SunOutlined,
   SwapOutlined,
-  UserOutlined,
+  UserOutlined,CreditCardOutlined
 } from "@ant-design/icons";
 import logo from "../assets/logo.png";
 import { Avatar, Dropdown, Layout, Menu } from "antd";
@@ -27,7 +26,7 @@ const menuConfig = [
   },
   {
     label: "Payments",
-    icon: <LinkOutlined />,
+    icon: <CreditCardOutlined />,
     path: "/payments",
   },
   {
