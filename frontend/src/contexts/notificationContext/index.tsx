@@ -15,7 +15,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const [api, contextHolder] = notification.useNotification();
   const openNotification: NotificationHandler = (type, message, title) => {
     api[type]({
-      message: title,
+      title: title,
       description: message,
       placement: "topRight",
       duration: 3,

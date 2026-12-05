@@ -924,6 +924,284 @@
   border-radius: 7px !important;
 }
 
+.workspace-page {
+  padding-bottom: 20px;
+}
+
+.workspace-stats .workspace-stat-card {
+  min-height: 145px;
+  border-top: 2px solid rgba(18, 166, 106, 0.18);
+}
+
+.workspace-table-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.workspace-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 19px 21px;
+  border-bottom: 1px solid var(--paydesk-border);
+}
+
+.workspace-table-heading h2 {
+  margin: 0 0 5px;
+  color: var(--paydesk-text);
+  font-size: 13px;
+  font-weight: 680;
+  letter-spacing: -0.15px;
+}
+
+.workspace-table-heading p {
+  color: var(--paydesk-text-muted);
+  font-size: 10px;
+}
+
+.workspace-table-filters {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+.workspace-table-filters .ant-input-affix-wrapper {
+  width: 205px;
+  min-height: 34px;
+  border-radius: 8px;
+}
+
+.workspace-table-filters .ant-select {
+  min-width: 132px;
+}
+
+.transaction-filters .ant-select {
+  min-width: 145px;
+}
+
+.workspace-table .ant-table {
+  color: var(--paydesk-text);
+  background: transparent;
+  font-size: 10px;
+}
+
+.workspace-table .ant-table-thead > tr > th {
+  padding: 12px 15px;
+  color: var(--paydesk-text-muted);
+  background: var(--paydesk-surface-muted);
+  font-size: 9px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.workspace-table .ant-table-tbody > tr > td {
+  padding: 13px 15px;
+  border-bottom-color: var(--paydesk-border);
+}
+
+.workspace-table .ant-table-tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+
+.workspace-table .ant-table-tbody > tr:hover > td {
+  background: var(--paydesk-surface-muted) !important;
+}
+
+.workspace-table .ant-pagination {
+  margin: 13px 17px 15px;
+  font-size: 9px;
+}
+
+.workspace-primary-cell,
+.workspace-customer-cell,
+.workspace-customer-cell > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.workspace-primary-cell {
+  gap: 5px;
+}
+
+.workspace-primary-cell strong,
+.workspace-customer-cell strong {
+  overflow: hidden;
+  color: var(--paydesk-text);
+  font-size: 10px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-primary-cell span,
+.workspace-customer-cell small,
+.workspace-muted-cell {
+  overflow: hidden;
+  color: var(--paydesk-text-muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-customer-cell {
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+}
+
+.workspace-customer-cell > span:last-child {
+  gap: 4px;
+}
+
+.workspace-avatar {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9px;
+  color: #16794f;
+  background: rgba(18, 166, 106, 0.1);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.workspace-amount {
+  color: var(--paydesk-text);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.workspace-method-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--paydesk-text-muted);
+  white-space: nowrap;
+}
+
+.workspace-method-cell .anticon {
+  color: #138959;
+  font-size: 12px;
+}
+
+.workspace-row-action {
+  color: var(--paydesk-text-muted);
+  border-radius: 7px;
+}
+
+.workspace-row-action:hover {
+  color: #138959 !important;
+  background: rgba(18, 166, 106, 0.09) !important;
+}
+
+.request-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.request-modal-title > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.request-modal-title strong {
+  color: var(--paydesk-text);
+  font-size: 14px;
+}
+
+.request-modal-title small {
+  color: var(--paydesk-text-muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.modal-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 10px;
+  color: #138959;
+  background: rgba(18, 166, 106, 0.1);
+}
+
+.request-preview-notice {
+  margin: 4px 0 19px;
+  padding: 10px 12px;
+  border: 1px solid rgba(18, 166, 106, 0.14);
+  border-radius: 8px;
+  color: var(--paydesk-text-muted);
+  background: rgba(18, 166, 106, 0.045);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.request-form .ant-form-item {
+  margin-bottom: 15px;
+}
+
+.request-form .ant-form-item-label > label {
+  color: var(--paydesk-text);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.amount-input {
+  width: 100%;
+}
+
+.request-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 20px;
+}
+
+.transaction-details-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  margin: 3px 0 16px;
+  border: 1px solid var(--paydesk-border);
+  border-radius: 10px;
+  background: var(--paydesk-surface-muted);
+}
+
+.transaction-details-summary .details-label {
+  margin-right: auto;
+  color: var(--paydesk-text-muted);
+  font-size: 10px;
+}
+
+.transaction-details-summary > strong {
+  color: var(--paydesk-text);
+  font-size: 16px;
+}
+
+.transaction-details-summary .ant-tag {
+  margin-inline-end: 0;
+}
+
+.transaction-descriptions .ant-descriptions-item-label {
+  width: 145px;
+  color: var(--paydesk-text-muted);
+  font-size: 10px;
+}
+
+.transaction-descriptions .ant-descriptions-item-content {
+  color: var(--paydesk-text);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
 .revenue-summary {
   display: flex;
   align-items: baseline;
@@ -1499,6 +1777,46 @@
 
   .dashboard-heading .ant-btn {
     width: 100%;
+  }
+
+  .workspace-table-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+    padding: 15px;
+  }
+
+  .workspace-table-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+  }
+
+  .workspace-table-filters .ant-input-affix-wrapper {
+    width: 100%;
+    grid-column: 1 / -1;
+  }
+
+  .workspace-table-filters .ant-select,
+  .transaction-filters .ant-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .workspace-table .ant-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 8px;
+  }
+
+  .workspace-table .ant-pagination-total-text {
+    width: 100%;
+    text-align: center;
+  }
+
+  .transaction-details-summary {
+    flex-wrap: wrap;
   }
 
   .dashboard-notice {

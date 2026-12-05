@@ -2,17 +2,21 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useState,
   type Dispatch,
   type ReactNode,
   type SetStateAction,
 } from "react";
+import { api } from "../../services/api";
 
 export type Merchant = {
   username: string;
   email: string;
+  id?: string;
+  role?: string;
   businessName?: string;
-  avatar?: string;
+  avatar?: string | null;
 };
 
 type AuthContextValue = {
@@ -22,8 +26,8 @@ type AuthContextValue = {
   loading: boolean;
   collapsed: boolean;
   setCollapsed: Dispatch<SetStateAction<boolean>>;
-  login: (user: Merchant, token: string) => void;
-  logout: () => void;
+  login: (user: Merchant, accessToken: string, refreshToken: string) => void;
+  logout: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -51,6 +55,17 @@ function getStoredUser(): Merchant | null {
   return null;
 }
 
+function getStoredToken(): string | null {
+  const token = localStorage.getItem("token");
+  if (token?.startsWith("preview_")) {
+    localStorage.removeItem("user");
+    localStorage.removeItem("token");
+    localStorage.removeItem("refreshToken");
+    return null;
+  }
+  return token;
+}
+
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) throw new Error("useAuth must be used within AuthProvider");
@@ -58,26 +73,45 @@ export function useAuth() {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<Merchant | null>(getStoredUser);
-  const [token, setToken] = useState<string | null>(() =>
-    localStorage.getItem("token"),
+  const [user, setUser] = useState<Merchant | null>(() =>
+    getStoredToken() ? getStoredUser() : null,
   );
+  const [token, setToken] = useState<string | null>(getStoredToken);
   const [collapsed, setCollapsed] = useState(false);
   const isAuthenticated = Boolean(user && token);
 
-  function login(userData: Merchant, userToken: string) {
+  useEffect(() => {
+    const clearSession = () => {
+      setUser(null);
+      setToken(null);
+    };
+    window.addEventListener("paydesk:session-expired", clearSession);
+    return () =>
+      window.removeEventListener("paydesk:session-expired", clearSession);
+  }, []);
+
+  function login(
+    userData: Merchant,
+    accessToken: string,
+    refreshToken: string,
+  ) {
     setUser(userData);
-    setToken(userToken);
+    setToken(accessToken);
     localStorage.setItem("user", JSON.stringify(userData));
-    localStorage.setItem("token", userToken);
+    localStorage.setItem("token", accessToken);
+    localStorage.setItem("refreshToken", refreshToken);
   }
 
-  function logout() {
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem("user");
-    localStorage.removeItem("token");
-    localStorage.removeItem("refreshToken");
+  async function logout() {
+    try {
+      if (token) await api.post("/auth/sign-out");
+    } finally {
+      setUser(null);
+      setToken(null);
+      localStorage.removeItem("user");
+      localStorage.removeItem("token");
+      localStorage.removeItem("refreshToken");
+    }
   }
 
   return (

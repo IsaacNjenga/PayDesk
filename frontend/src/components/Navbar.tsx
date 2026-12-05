@@ -7,7 +7,8 @@ import {
   RightOutlined,
   SunOutlined,
   SwapOutlined,
-  UserOutlined,CreditCardOutlined
+  UserOutlined,
+  CreditCardOutlined,
 } from "@ant-design/icons";
 import logo from "../assets/logo.png";
 import { Avatar, Dropdown, Layout, Menu } from "antd";
@@ -15,6 +16,8 @@ import type { MenuProps } from "antd";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/authContext";
 import { useUser } from "../contexts/userContext";
+import { useNotification } from "../contexts/notificationContext";
+import { getApiErrorMessage } from "../services/api";
 
 const { Sider, Footer, Content } = Layout;
 
@@ -40,6 +43,7 @@ function Navbar() {
   const location = useLocation();
   const { logout, user, collapsed, setCollapsed } = useAuth();
   const { mode, setMode } = useUser();
+  const notify = useNotification();
   const displayName = user?.username || user?.businessName || "Merchant";
   const businessName =
     user?.businessName || user?.email || "Merchant workspace";
@@ -84,7 +88,13 @@ function Navbar() {
     if (key === "appearance") {
       setMode(mode === "light" ? "dark" : "light");
     } else if (key === "logout") {
-      logout();
+      void logout().catch((error: unknown) => {
+        notify(
+          "warning",
+          `Signed out on this device, but the server session could not be revoked. ${getApiErrorMessage(error, "Try again when the API is available.")}`,
+          "Sign-out warning",
+        );
+      });
     }
   };
 
@@ -98,7 +108,7 @@ function Navbar() {
         breakpoint="md"
         onBreakpoint={(broken) => setCollapsed(broken)}
         width={250}
-        collapsedWidth={60}
+        collapsedWidth={80}
       >
         <div className="sidebar-brand">
           <Link className="brand-lockup" to="/" aria-label="PayDesk overview">

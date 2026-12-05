@@ -1,0 +1,1 @@
+{"version":3,"file":"ConflictError.js","sourceRoot":"","sources":["../../../src/common/errors/ConflictError.ts"],"names":[],"mappings":";;;AAAA,2CAAuC;AAEvC,MAAa,aAAc,SAAQ,oBAAQ;IACzC,YAAY,OAAO,GAAG,uCAAuC;QAC3D,KAAK,CAAC,OAAO,EAAE,GAAG,CAAC,CAAC;IACtB,CAAC;CACF;AAJD,sCAIC"}

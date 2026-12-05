@@ -162,14 +162,17 @@ function Dashboard() {
   const merchantName =
     user?.username?.split(" ")[0] || user?.businessName || "there";
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const greeting =
+    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   return (
     <div className="dashboard-page" id="overview">
       <header className="dashboard-heading">
         <div>
-          <div className="eyebrow">OVERVIEW</div>
-          <h1>{greeting}, {merchantName}</h1>
+          <div className="eyebrow">DASHBOARD</div>
+          <h1>
+            {greeting}, {merchantName}
+          </h1>
           <p>Here’s what’s happening with your payments today.</p>
         </div>
         <Button
@@ -182,22 +185,12 @@ function Dashboard() {
         </Button>
       </header>
 
-      <div className="dashboard-notice">
-        <span className="notice-icon"><LinkOutlined /></span>
-        <p>
-          You’re viewing sample activity. Create a request to preview your
-          workflow — backend and Paystack sandbox checkout will be connected
-          next.
-        </p>
-        <Button type="link" onClick={() => setRequestOpen(true)}>
-          Try it <ArrowRightOutlined />
-        </Button>
-      </div>
-
       <section className="stats-grid" aria-label="Payment summary">
         <article className="stat-card">
           <div className="stat-card-head">
-            <span className="stat-icon stat-icon-green"><WalletOutlined /></span>
+            <span className="stat-icon stat-icon-green">
+              <WalletOutlined />
+            </span>
             <span className="stat-period">This month</span>
           </div>
           <div className="stat-label">Total collected</div>
@@ -213,7 +206,9 @@ function Dashboard() {
         </article>
         <article className="stat-card">
           <div className="stat-card-head">
-            <span className="stat-icon stat-icon-blue"><ShoppingOutlined /></span>
+            <span className="stat-icon stat-icon-blue">
+              <ShoppingOutlined />
+            </span>
             <span className="stat-period">This month</span>
           </div>
           <div className="stat-label">Successful payments</div>
@@ -229,7 +224,9 @@ function Dashboard() {
         </article>
         <article className="stat-card">
           <div className="stat-card-head">
-            <span className="stat-icon stat-icon-amber"><LinkOutlined /></span>
+            <span className="stat-icon stat-icon-amber">
+              <LinkOutlined />
+            </span>
             <span className="stat-period">All time</span>
           </div>
           <div className="stat-label">Open payment links</div>
@@ -245,7 +242,9 @@ function Dashboard() {
         </article>
         <article className="stat-card">
           <div className="stat-card-head">
-            <span className="stat-icon stat-icon-violet"><ArrowDownOutlined /></span>
+            <span className="stat-icon stat-icon-violet">
+              <ArrowDownOutlined />
+            </span>
             <span className="stat-period">This month</span>
           </div>
           <div className="stat-label">Pending settlement</div>
@@ -279,12 +278,17 @@ function Dashboard() {
           </div>
           <div className="revenue-summary">
             <strong>KES 82,450</strong>
-            <span className="positive"><ArrowUpOutlined /> 8.2%</span>
+            <span className="positive">
+              <ArrowUpOutlined /> 8.2%
+            </span>
             <span>compared to last week</span>
           </div>
           <div className="revenue-chart">
             <div className="chart-grid-lines" aria-hidden="true">
-              <span>KES 30k</span><span>KES 20k</span><span>KES 10k</span><span>0</span>
+              <span>KES 30k</span>
+              <span>KES 20k</span>
+              <span>KES 10k</span>
+              <span>0</span>
             </div>
             <svg
               viewBox="0 0 720 188"
@@ -313,7 +317,13 @@ function Dashboard() {
             </svg>
           </div>
           <div className="chart-days" aria-hidden="true">
-            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+            <span>Mon</span>
+            <span>Tue</span>
+            <span>Wed</span>
+            <span>Thu</span>
+            <span>Fri</span>
+            <span>Sat</span>
+            <span>Sun</span>
           </div>
         </article>
 
@@ -329,7 +339,9 @@ function Dashboard() {
             className="quick-action"
             onClick={() => setRequestOpen(true)}
           >
-            <span className="quick-action-icon"><LinkOutlined /></span>
+            <span className="quick-action-icon">
+              <LinkOutlined />
+            </span>
             <span className="quick-action-copy">
               <strong>Create a payment link</strong>
               <small>Send a secure request to a customer</small>
@@ -391,8 +403,12 @@ function Dashboard() {
                 <th scope="col">Description</th>
                 <th scope="col">Date</th>
                 <th scope="col">Status</th>
-                <th scope="col" className="amount-column">Amount</th>
-                <th scope="col"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="amount-column">
+                  Amount
+                </th>
+                <th scope="col">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -410,11 +426,15 @@ function Dashboard() {
                     </div>
                   </td>
                   <td>
-                    <span className="payment-description">{payment.description}</span>
+                    <span className="payment-description">
+                      {payment.description}
+                    </span>
                     <small className="payment-id">{payment.id}</small>
                   </td>
                   <td className="payment-date">{payment.date}</td>
-                  <td><PaymentStatusTag status={payment.status} /></td>
+                  <td>
+                    <PaymentStatusTag status={payment.status} />
+                  </td>
                   <td className="amount-column payment-amount">
                     {formatCurrency(payment.amount)}
                   </td>
@@ -447,14 +467,18 @@ function Dashboard() {
             Showing <strong>{filteredPayments.length}</strong> of{" "}
             <strong>{payments.length}</strong> payments
           </span>
-          <a href="#overview">Back to overview <ArrowUpOutlined /></a>
+          <a href="#overview">
+            Back to overview <ArrowUpOutlined />
+          </a>
         </div>
       </section>
 
       <Modal
         title={
           <div className="request-modal-title">
-            <span className="modal-icon"><LinkOutlined /></span>
+            <span className="modal-icon">
+              <LinkOutlined />
+            </span>
             <span>
               <strong>Create payment link</strong>
               <small>Send a payment request to your customer</small>
@@ -467,7 +491,7 @@ function Dashboard() {
           form.resetFields();
         }}
         footer={null}
-        destroyOnClose
+        destroyOnHidden
         centered
       >
         <div className="request-preview-notice">

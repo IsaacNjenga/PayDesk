@@ -11,6 +11,7 @@ import logo from "../../assets/logo.png";
 import { Button, Form, Input, Segmented } from "antd";
 import { useAuth, type Merchant } from "../../contexts/authContext";
 import { useNotification } from "../../contexts/notificationContext";
+import { api, getApiErrorMessage } from "../../services/api";
 
 type AuthFields = {
   fullName?: string;
@@ -19,29 +20,88 @@ type AuthFields = {
   password: string;
 };
 
+type AuthApiUser = {
+  id: string;
+  email: string;
+  firstname: string;
+  lastname: string;
+  businessName: string;
+  avatar: string | null;
+  role: string;
+};
+
+type AuthApiResponse = {
+  success: boolean;
+  accessToken: string;
+  token?: string;
+  refreshToken: string;
+  user: AuthApiUser;
+};
+
 function Auth() {
   const [form] = Form.useForm<AuthFields>();
   const [isRegistering, setIsRegistering] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const { login } = useAuth();
   const notify = useNotification();
 
-  const handleSubmit = (values: AuthFields) => {
-    const email = values.email.trim().toLowerCase();
-    const name = values.fullName?.trim() || email.split("@")[0];
-    const merchant: Merchant = {
-      username: name,
-      email,
-      businessName: values.businessName?.trim() || name,
-    };
+  const handleSubmit = async (values: AuthFields) => {
+    setSubmitting(true);
+    try {
+      const email = values.email.trim().toLowerCase();
+      const response = isRegistering
+        ? await api.post<AuthApiResponse>("/auth/sign-up", {
+            firstname: values.fullName?.trim().split(/\s+/)[0] ?? "",
+            lastname:
+              values.fullName?.trim().split(/\s+/).slice(1).join(" ") ?? "",
+            businessName: values.businessName?.trim() ?? "",
+            email,
+            password: values.password,
+          })
+        : await api.post<AuthApiResponse>("/auth/sign-in", {
+            email,
+            password: values.password,
+          });
 
-    login(merchant, `preview_${Date.now()}`);
-    notify(
-      "success",
-      isRegistering
-        ? "Your workspace is ready."
-        : "Welcome back to your workspace.",
-      isRegistering ? "Workspace Created" : "Logged In",
-    );
+      const data = response.data;
+      const accessToken = data.accessToken || data.token;
+      if (!data.success || !accessToken || !data.refreshToken || !data.user) {
+        throw new Error("The server returned an incomplete sign-in response.");
+      }
+
+      const merchant: Merchant = {
+        id: data.user.id,
+        username:
+          [data.user.firstname, data.user.lastname].filter(Boolean).join(" ") ||
+          data.user.email,
+        email: data.user.email,
+        businessName: data.user.businessName,
+        avatar: data.user.avatar,
+        role: data.user.role,
+      };
+
+      login(merchant, accessToken, data.refreshToken);
+      notify(
+        "success",
+        isRegistering
+          ? "Your merchant account is ready."
+          : "Welcome back to your workspace.",
+        isRegistering ? "Account created" : "Signed in",
+      );
+    } catch (error) {
+      notify(
+        "error",
+        getApiErrorMessage(
+          error,
+          isRegistering
+            ? "Could not create your account."
+            : "Could not sign in.",
+        ),
+        isRegistering ? "Registration failed" : "Sign-in failed",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const changeMode = (mode: string | number) => {
@@ -213,6 +273,7 @@ function Auth() {
               size="large"
               htmlType="submit"
               block
+              loading={submitting}
             >
               {isRegistering ? "Create workspace" : "Sign in"}
               <ArrowRightOutlined />
