@@ -63,7 +63,7 @@
   align-items: center;
   gap: 8px;
   color: #5a7668;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 750;
   letter-spacing: 1.15px;
 }
@@ -381,7 +381,7 @@
 }
 
 .sidebar-collapsed .sidebar {
-  width: 50px;
+  width: 80px;
 }
 
 .sidebar > .ant-layout-sider-children {
@@ -429,6 +429,19 @@
   background: rgba(255, 255, 255, 0.09);
 }
 
+.sidebar-expand-wrap {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  padding: 5px 0 9px;
+}
+
+.sidebar-expand {
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+}
+
 .sidebar-label {
   padding: 0 10px 0px;
   color: rgba(218, 243, 226, 0.43);
@@ -438,8 +451,9 @@
 }
 
 .sidebar-collapsed .sidebar-brand {
-  justify-content: space-between;
+  justify-content: center;
   padding-inline: 0;
+  padding-bottom: 12px;
 }
 
 .sidebar-collapsed .sidebar-brand .brand-lockup {
@@ -549,13 +563,13 @@
 
 .sidebar-user-copy strong {
   color: #f3fff6;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 650;
 }
 
 .sidebar-user-copy span {
   color: rgba(232, 249, 238, 0.52);
-  font-size: 8px;
+  font-size: 10px;
 }
 
 .account-menu-caret {
@@ -613,7 +627,7 @@
   align-items: center;
   gap: 10px;
   color: var(--paydesk-text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .breadcrumbs strong {
@@ -639,7 +653,7 @@
   border: 1px solid var(--paydesk-border);
   border-radius: 20px;
   color: var(--paydesk-text-muted);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
 }
 
@@ -695,14 +709,14 @@
 .dashboard-heading p,
 .section-heading p {
   color: var(--paydesk-text-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .dashboard-heading .ant-btn {
   height: 40px;
   padding-inline: 16px;
   border-radius: 8px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -751,9 +765,32 @@
 .stat-card,
 .surface-card {
   border: 1px solid var(--paydesk-border);
-  border-radius: 11px;
+  border-radius: 6px;
   background: var(--paydesk-surface);
   box-shadow: 0 3px 12px rgba(30, 55, 39, 0.025);
+}
+
+.stat-card.ant-card,
+.surface-card.ant-card {
+  padding: 0;
+  border-radius: 6px;
+}
+
+.stat-card.ant-card .ant-card-body {
+  padding: 16px 17px;
+}
+
+.dashboard-stat-card.ant-card .ant-card-body {
+  position: relative;
+  min-height: 151px;
+}
+
+.dashboard-surface-card.ant-card .ant-card-body {
+  padding: 19px;
+}
+
+.dashboard-payments-card.ant-card .ant-card-body {
+  padding: 0;
 }
 
 .stat-card {
@@ -801,13 +838,13 @@
 
 .stat-period {
   color: var(--paydesk-text-muted);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .stat-label {
   margin-top: 14px;
   color: var(--paydesk-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .stat-value {
@@ -824,7 +861,7 @@
   align-items: center;
   gap: 5px;
   margin-top: 7px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 650;
 }
 
@@ -905,19 +942,19 @@
 .section-heading h2 {
   margin: 0 0 4px;
   color: var(--paydesk-text);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 680;
   letter-spacing: -0.15px;
 }
 
 .section-heading p {
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .section-heading .ant-select {
   width: 112px;
   height: 30px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .section-heading .ant-select-selector {
@@ -933,9 +970,17 @@
   border-top: 2px solid rgba(18, 166, 106, 0.18);
 }
 
+.workspace-stat-card.ant-card .ant-card-body {
+  padding: 16px 17px;
+}
+
 .workspace-table-card {
   padding: 0;
   overflow: hidden;
+}
+
+.workspace-table-card.ant-card .ant-card-body {
+  padding: 0;
 }
 
 .workspace-table-heading {
@@ -971,10 +1016,12 @@
   width: 205px;
   min-height: 34px;
   border-radius: 8px;
+  font-size: 13px;
 }
 
 .workspace-table-filters .ant-select {
   min-width: 132px;
+  font-size: 13px;
 }
 
 .transaction-filters .ant-select {
@@ -984,14 +1031,14 @@
 .workspace-table .ant-table {
   color: var(--paydesk-text);
   background: transparent;
-  font-size: 10px;
+  font-size: 13px;
 }
 
 .workspace-table .ant-table-thead > tr > th {
   padding: 12px 15px;
   color: var(--paydesk-text-muted);
   background: var(--paydesk-surface-muted);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -1011,7 +1058,7 @@
 
 .workspace-table .ant-pagination {
   margin: 13px 17px 15px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .workspace-primary-cell,
@@ -1030,7 +1077,7 @@
 .workspace-customer-cell strong {
   overflow: hidden;
   color: var(--paydesk-text);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1041,9 +1088,13 @@
 .workspace-muted-cell {
   overflow: hidden;
   color: var(--paydesk-text-muted);
-  font-size: 9px;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.workspace-table .ant-tag {
+  font-size: 12px;
 }
 
 .workspace-customer-cell {
@@ -1071,7 +1122,7 @@
 
 .workspace-amount {
   color: var(--paydesk-text);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1218,7 +1269,7 @@
 
 .revenue-summary > span {
   color: var(--paydesk-text-muted);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .revenue-summary .positive {
@@ -1246,7 +1297,7 @@
   flex-direction: column;
   justify-content: space-between;
   color: var(--paydesk-text-muted);
-  font-size: 8px;
+  font-size: 10px;
 }
 
 .revenue-chart svg {
@@ -1260,11 +1311,17 @@
   justify-content: space-between;
   margin: 6px 0 0 46px;
   color: var(--paydesk-text-muted);
-  font-size: 8px;
+  font-size: 10px;
 }
 
 .quick-actions-card {
   display: flex;
+  flex-direction: column;
+}
+
+.quick-actions-card.ant-card .ant-card-body {
+  display: flex;
+  min-height: 100%;
   flex-direction: column;
 }
 
@@ -1366,22 +1423,22 @@
 .payment-search {
   width: 190px;
   height: 31px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .payment-search .ant-input {
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .payment-search .ant-input-prefix {
   color: #93a198;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .payment-controls .ant-select {
   width: 125px;
   height: 31px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .payments-table-wrap {
@@ -1549,7 +1606,7 @@
   padding: 0 19px;
   border-top: 1px solid var(--paydesk-border);
   color: var(--paydesk-text-muted);
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .table-footer strong {
@@ -1595,7 +1652,7 @@
 
 .request-modal-title small {
   color: var(--paydesk-text-muted);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 400;
 }
 
@@ -1606,7 +1663,7 @@
   border-radius: 8px;
   color: var(--paydesk-text-muted);
   background: rgba(18, 166, 106, 0.045);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -1616,7 +1673,7 @@
 
 .request-form .ant-input,
 .request-form .ant-input-number {
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .amount-input {
@@ -1633,7 +1690,7 @@
 .request-form-actions .ant-btn {
   height: 35px;
   border-radius: 7px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .sr-only {
@@ -1644,6 +1701,73 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   clip-path: inset(50%);
+}
+
+.settings-card.ant-card .ant-card-body {
+  padding: 24px;
+}
+
+.settings-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding-bottom: 20px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--paydesk-border);
+}
+
+.settings-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 6px;
+  color: #138959;
+  background: rgba(18, 166, 106, 0.1);
+  font-size: 17px;
+}
+
+.settings-section-heading h2 {
+  margin: 0 0 4px;
+  color: var(--paydesk-text);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.settings-section-heading p {
+  margin: 0;
+  color: var(--paydesk-text-muted);
+  font-size: 13px;
+}
+
+.settings-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 18px;
+}
+
+.settings-form .ant-form-item-label > label {
+  color: var(--paydesk-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings-form .ant-input-affix-wrapper,
+.settings-form .ant-input {
+  font-size: 14px;
+}
+
+.settings-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 5px;
+}
+
+.settings-form-actions .ant-btn {
+  min-height: 40px;
+  border-radius: 6px;
+  font-size: 13px;
 }
 
 @media (max-width: 1180px) {
@@ -1701,6 +1825,16 @@
 }
 
 @media (max-width: 680px) {
+  .settings-card.ant-card .ant-card-body {
+    padding: 18px;
+  }
+
+  .settings-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
   .sidebar,
   .sidebar-collapsed .sidebar {
     position: fixed;
@@ -1718,10 +1852,14 @@
     display: flex;
   }
 
-  .sidebar-collapse,
+  .sidebar-brand .sidebar-collapse,
   .sidebar-account-menu .sidebar-user-copy,
   .sidebar-account-menu .account-menu-caret {
     display: none;
+  }
+
+  .sidebar-collapsed .sidebar-brand {
+    justify-content: center;
   }
 
   .sidebar-nav.ant-menu {
@@ -1842,13 +1980,17 @@
     padding: 13px;
   }
 
+  .stat-card.ant-card .ant-card-body {
+    padding: 13px;
+  }
+
   .stat-value {
     font-size: 17px;
   }
 
   .stat-label,
   .stat-period {
-    font-size: 8px;
+    font-size: 11px;
   }
 
   .stat-sparkline {
@@ -1858,6 +2000,10 @@
   }
 
   .surface-card {
+    padding: 15px;
+  }
+
+  .dashboard-surface-card.ant-card .ant-card-body {
     padding: 15px;
   }
 

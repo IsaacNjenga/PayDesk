@@ -355,7 +355,7 @@ function Transactions() {
         />
       </div>
 
-      <section className="surface-card workspace-table-card">
+      <Card className="surface-card workspace-table-card">
         <Table<Transaction>
           className="workspace-table"
           rowKey="id"
@@ -377,7 +377,7 @@ function Transactions() {
             ),
           }}
         />
-      </section>
+      </Card>
       <DrawerComponent
         open={selectedTransaction !== null}
         setOpen={(open) => {
@@ -511,7 +511,7 @@ function SummaryCard({
   note: string;
 }) {
   return (
-    <article className="stat-card workspace-stat-card">
+    <Card className="stat-card workspace-stat-card">
       <div className="stat-card-head">
         <span className={`stat-icon ${iconClass}`}>{icon}</span>
       </div>
@@ -520,7 +520,7 @@ function SummaryCard({
       <div className="stat-change neutral">
         <span>{note}</span>
       </div>
-    </article>
+    </Card>
   );
 }
 

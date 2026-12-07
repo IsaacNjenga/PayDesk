@@ -8,6 +8,7 @@ import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Transactions from "./pages/Transactions";
 import Payments from "./pages/Payments";
+import Settings from "./pages/Settings";
 import ProtectedRoutes from "./utils/ProtectedRoute";
 import { getAntdTheme, globalStyles } from "./utils/uiConfig";
 import "./App.css";
@@ -44,6 +45,7 @@ function App() {
               <Route index element={<Dashboard />} />
               <Route path="payments" element={<Payments />} />
               <Route path="transactions" element={<Transactions />} />
+              <Route path="settings" element={<Settings />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

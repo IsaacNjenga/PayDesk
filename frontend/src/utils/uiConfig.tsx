@@ -60,7 +60,8 @@ export const getAntdTheme = (mode: ThemeMode): ThemeConfig => {
       colorText: selectedTheme.text,
       colorTextSecondary: selectedTheme.textMuted,
       colorBorder: selectedTheme.border,
-      borderRadius: 10,
+      borderRadius: 6,
+      fontSize: 15,
       fontFamily: '"Inter", "Segoe UI", sans-serif',
     },
     components: {
@@ -127,6 +128,10 @@ export const globalStyles = `
   [data-theme] .ant-modal-content {
     background: var(--paydesk-surface);
     border-color: var(--paydesk-border);
+  }
+
+  [data-theme] .ant-card {
+    border-radius: 6px;
   }
 
   [data-theme] .ant-input::placeholder,

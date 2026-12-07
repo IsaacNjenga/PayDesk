@@ -5,6 +5,7 @@ import {
   LogoutOutlined,
   MoonOutlined,
   RightOutlined,
+  SettingOutlined,
   SunOutlined,
   SwapOutlined,
   UserOutlined,
@@ -36,6 +37,11 @@ const menuConfig = [
     label: "Transactions",
     icon: <SwapOutlined />,
     path: "/transactions",
+  },
+  {
+    label: "Settings",
+    icon: <SettingOutlined />,
+    path: "/settings",
   },
 ];
 
@@ -125,14 +131,16 @@ function Navbar() {
             />
             {!collapsed && <span>PayDesk</span>}
           </Link>
-          <button
-            type="button"
-            className="sidebar-collapse"
-            aria-label={collapsed ? "Expand" : "Collapse"}
-            onClick={() => setCollapsed((current) => !current)}
-          >
-            {collapsed ? <RightOutlined /> : <LeftOutlined />}
-          </button>
+          {!collapsed && (
+            <button
+              type="button"
+              className="sidebar-collapse"
+              aria-label="Collapse sidebar"
+              onClick={() => setCollapsed(true)}
+            >
+              <LeftOutlined />
+            </button>
+          )}
         </div>
 
         {!collapsed && <div className="sidebar-label">WORKSPACE</div>}
@@ -149,6 +157,19 @@ function Navbar() {
           }}
           items={antMenuItems}
         />
+
+        {collapsed && (
+          <div className="sidebar-expand-wrap">
+            <button
+              type="button"
+              className="sidebar-collapse sidebar-expand"
+              aria-label="Expand sidebar"
+              onClick={() => setCollapsed(false)}
+            >
+              <RightOutlined />
+            </button>
+          </div>
+        )}
 
         <Footer className="sidebar-bottom">
           <Dropdown
