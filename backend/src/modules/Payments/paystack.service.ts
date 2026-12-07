@@ -4,7 +4,7 @@ import { BadRequestError } from "../../common/errors/BadRequestError";
 import { NotFoundError } from "../../common/errors/NotFoundError";
 import { env } from "../../config/env";
 import { UserModel } from "../Users/user.model";
-import { transporter } from "../../utils/mailer";
+import { sendEmail } from "../../utils/mailer";
 import { PaymentLinkModel } from "./payment.model";
 import {
   TransactionService,
@@ -116,8 +116,7 @@ const sendMerchantReceipt = async (transaction: TransactionRecord) => {
           currency: transaction.currency,
         }).format(transaction.actualAmount);
 
-  await transporter.sendMail({
-    from: env.EMAIL_USER,
+  await sendEmail({
     to: merchant.email,
     subject: `Payment received · ${transaction.reference}`,
     text: [

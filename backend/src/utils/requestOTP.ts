@@ -1,6 +1,6 @@
 import { BadRequestError } from "../common/errors/BadRequestError";
 import otpGenerator from "otp-generator";
-import { transporter } from "./mailer";
+import { sendEmail } from "./mailer";
 import bcrypt from "bcryptjs";
 import { OtpModel } from "../modules/OTP/otp.model";
 
@@ -32,8 +32,7 @@ export const otpRequest = async (to: string): Promise<boolean> => {
     otp: hashedOtp,
   });
 
-  await transporter.sendMail({
-    from: "Support Team",
+  await sendEmail({
     to: email,
     subject: "Your One-Time Password",
     html: `

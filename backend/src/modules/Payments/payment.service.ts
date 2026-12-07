@@ -4,7 +4,7 @@ import { BadRequestError } from "../../common/errors/BadRequestError";
 import { NotFoundError } from "../../common/errors/NotFoundError";
 import { env } from "../../config/env";
 import { UserModel } from "../Users/user.model";
-import { transporter } from "../../utils/mailer";
+import { sendEmail } from "../../utils/mailer";
 import {
   PaymentLinkModel,
   type PaymentCurrency,
@@ -201,8 +201,7 @@ export class PaymentService {
       currency: paymentLink.currency,
     }).format(paymentLink.expectedAmount);
 
-    await transporter.sendMail({
-      from: env.EMAIL_USER,
+    await sendEmail({
       to: recipientEmail.trim().toLowerCase(),
       subject: `Payment request from ${merchantName}`,
       text: [
