@@ -1,21 +1,20 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircleOutlined,
   ClockCircleOutlined,
   CopyOutlined,
   DollarOutlined,
   LinkOutlined,
+  MailOutlined,
   PlusOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
 import {
-  Avatar,
   Button,
   Card,
   Empty,
   Form,
   Input,
-  InputNumber,
   Select,
   Table,
   Tag,
@@ -23,99 +22,55 @@ import {
   type TableColumnsType,
 } from "antd";
 import type { ReactNode } from "react";
-import { useNotification } from "../../contexts/notificationContext";
-import DrawerComponent from "../../components/Drawer";
 import { format, formatDistanceToNow } from "date-fns";
+import DrawerComponent from "../../components/Drawer";
+import CreatePaymentLinkDrawer from "../../components/CreatePaymentLinkDrawer";
+import { useNotification } from "../../contexts/notificationContext";
+import { api, getApiErrorMessage } from "../../services/api";
 import { formatCurrency } from "../../utils/reusables";
+import type {
+  ApiResponse,
+  PaymentLink,
+  PaymentLinkStatus,
+} from "../../types/payments";
 
-type LinkStatus = "Active" | "Paid" | "Expired";
-type PaymentLink = {
-  id: string;
-  title: string;
-  customer: string;
-  email: string;
-  amount: number;
-  createdAt: string;
-  status: LinkStatus;
-  code: string;
-};
-type LinkFormValues = {
-  title: string;
-  customer: string;
-  email: string;
-  amount: number;
-};
-
-const initialLinks: PaymentLink[] = [
-  {
-    id: "PL-2048",
-    title: "Brand identity package",
-    customer: "Amina Wanjiku",
-    email: "amina@example.com",
-    amount: 42000,
-    createdAt: "2026-12-07T10:42:00+03:00",
-    status: "Paid",
-    code: "brand-amina-2048",
-  },
-  {
-    id: "PL-2047",
-    title: "Website deposit",
-    customer: "Kevin Otieno",
-    email: "kevin@example.com",
-    amount: 65000,
-    createdAt: "2026-12-07T09:18:00+03:00",
-    status: "Active",
-    code: "website-kevin-2047",
-  },
-  {
-    id: "PL-2046",
-    title: "Monthly retainer",
-    customer: "Nia Foods",
-    email: "accounts@niafoods.co.ke",
-    amount: 28000,
-    createdAt: "2026-12-06T00:00:00Z",
-    status: "Paid",
-    code: "retainer-nia-2046",
-  },
-  {
-    id: "PL-2045",
-    title: "Photography session",
-    customer: "Brian Mwangi",
-    email: "brian@example.com",
-    amount: 18500,
-    createdAt: "2026-12-06T00:00:00Z",
-    status: "Expired",
-    code: "photo-brian-2045",
-  },
-  {
-    id: "PL-2044",
-    title: "Product design sprint",
-    customer: "Malaika Studio",
-    email: "hello@malaika.studio",
-    amount: 96000,
-    createdAt: "2026-12-02T00:00:00Z",
-    status: "Active",
-    code: "design-malaika-2044",
-  },
-  {
-    id: "PL-2043",
-    title: "Consultation call",
-    customer: "Wanjiru Kamau",
-    email: "wanjiru@example.com",
-    amount: 8500,
-    createdAt: "2026-12-01T00:00:00Z",
-    status: "Paid",
-    code: "consult-wanjiru-2043",
-  },
-];
+type SendLinkFields = { email: string };
 
 function Payments() {
-  const [links, setLinks] = useState(initialLinks);
+  const [links, setLinks] = useState<PaymentLink[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All statuses");
   const [createOpen, setCreateOpen] = useState(false);
-  const [form] = Form.useForm<LinkFormValues>();
+  const [sendingLink, setSendingLink] = useState<PaymentLink | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [form] = Form.useForm<SendLinkFields>();
   const notify = useNotification();
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get<ApiResponse<PaymentLink[]>>("/payments")
+      .then(({ data: response }) => {
+        if (active) setLinks(response.data);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          notify(
+            "error",
+            getApiErrorMessage(error, "Could not load payment links."),
+            "Payment links unavailable",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [notify]);
 
   const filteredLinks = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -124,17 +79,14 @@ function Payments() {
         statusFilter === "All statuses" || link.status === statusFilter;
       const matchesSearch =
         !query ||
-        [link.id, link.title, link.customer, link.email]
-          .join(" ")
-          .toLowerCase()
-          .includes(query);
+        [link.id, link.code, link.title].join(" ").toLowerCase().includes(query);
       return matchesStatus && matchesSearch;
     });
   }, [links, search, statusFilter]);
 
   const paidLinks = links.filter((link) => link.status === "Paid");
   const collectedAmount = paidLinks.reduce(
-    (total, link) => total + link.amount,
+    (total, link) => total + link.expectedAmount,
     0,
   );
   const activeCount = links.filter((link) => link.status === "Active").length;
@@ -144,11 +96,11 @@ function Payments() {
   const copyLink = async (link: PaymentLink) => {
     try {
       await navigator.clipboard.writeText(
-        `${window.location.origin}/pay/${link.code}`,
+        `${window.location.origin}/checkout/${link.code}`,
       );
       notify(
         "success",
-        "The preview link has been copied to your clipboard.",
+        "The checkout link has been copied to your clipboard.",
         "Link copied",
       );
     } catch {
@@ -160,72 +112,64 @@ function Payments() {
     }
   };
 
-  const createLink = (values: LinkFormValues) => {
-    const code = `request-${Date.now().toString(36)}`;
-    const link: PaymentLink = {
-      id: `PL-${Date.now().toString().slice(-6)}`,
-      title: values.title.trim(),
-      customer: values.customer.trim(),
-      email: values.email.trim(),
-      amount: values.amount,
-      createdAt: "Just now",
-      status: "Active",
-      code,
-    };
-
-    setLinks((current) => [link, ...current]);
-    setCreateOpen(false);
-    form.resetFields();
-    notify(
-      "success",
-      "Your sample payment link is ready to copy and share.",
-      "Payment link created",
-    );
+  const sendLink = async ({ email }: SendLinkFields) => {
+    if (!sendingLink) {
+      notify("error", "Select an active payment link first.", "No link selected");
+      return;
+    }
+    setSending(true);
+    try {
+      await api.post(`/payments/${sendingLink.id}/send`, {
+        email: email.trim().toLowerCase(),
+      });
+      notify("success", "The checkout link was emailed.", "Payment link sent");
+      form.resetFields();
+      setSendingLink(null);
+    } catch (error) {
+      notify(
+        "error",
+        getApiErrorMessage(error, "Could not send the payment link."),
+        "Email delivery failed",
+      );
+    } finally {
+      setSending(false);
+    }
   };
 
   const columns: TableColumnsType<PaymentLink> = [
     {
-      title: "Customer",
-      dataIndex: "customer",
-      key: "customer",
-      render: (_value, link) => (
-        <div className="workspace-customer-cell">
-          <Avatar>{link.customer.charAt(0).toUpperCase()}</Avatar>
-          <span>
-            <strong>{link.customer}</strong>
-            <small>{link.email}</small>
-          </span>
-        </div>
-      ),
-    },
-    {
-      title: "Payment request",
+      title: "Payment Request",
       dataIndex: "title",
       key: "title",
-      render: (_value, link) => (
+      ellipsis:true,
+      render: (title: string, link) => (
         <div className="workspace-primary-cell">
-          <strong>{link.title}</strong>
-          <span>{link.id}</span>
+          <strong>{title}</strong>
+          <span>{link.code}</span>
         </div>
       ),
     },
     {
-      title: "Amount",
-      dataIndex: "amount",
-      key: "amount",
-      render: (amount: number) => (
-        <strong className="workspace-amount">{formatCurrency(amount)}</strong>
+      title: "Expected amount",
+      dataIndex: "expectedAmount",
+      key: "expectedAmount",
+      align:'right',
+      render: (amount: number, link) => (
+        <strong className="workspace-amount">
+          {formatCurrency(amount, link.currency)}
+        </strong>
       ),
     },
     {
-      title: "Created",
+      title: "Date created",
       dataIndex: "createdAt",
       key: "createdAt",
+            align:'right',
       render: (createdAt: string) => (
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          <span>{format(createdAt, "MMM d, yyyy, p")}</span>
+        <div className="workspace-date-cell">
+          <span>{format(new Date(createdAt), "MMM d, yyyy, p")}</span>
           <span className="workspace-muted-cell">
-            {formatDistanceToNow(createdAt)} ago
+            {formatDistanceToNow(new Date(createdAt), { addSuffix: true })}
           </span>
         </div>
       ),
@@ -234,8 +178,8 @@ function Payments() {
       title: "Status",
       dataIndex: "status",
       key: "status",
-      align: "center",
-      render: (status: LinkStatus) => (
+      align:'right',
+      render: (status: PaymentLinkStatus) => (
         <Tag
           variant="solid"
           color={
@@ -246,21 +190,33 @@ function Payments() {
         </Tag>
       ),
     },
-
     {
-      title: " ",
+      title: "Actions",
       key: "actions",
-      align: "center",
+      align:'right',
       render: (_value, link) => (
-        <Tooltip title="Copy preview link">
-          <Button
-            type="text"
-            className="workspace-row-action"
-            aria-label={`Copy payment link for ${link.customer}`}
-            icon={<CopyOutlined />}
-            onClick={() => void copyLink(link)}
-          />
-        </Tooltip>
+        <div className="workspace-actions">
+          <Tooltip title="Copy checkout link">
+            <Button
+              type="text"
+              className="workspace-row-action"
+              aria-label={`Copy checkout link for ${link.title}`}
+              icon={<CopyOutlined />}
+              onClick={() => void copyLink(link)}
+            />
+          </Tooltip>
+          {link.status === "Active" && (
+            <Tooltip title="Email checkout link">
+              <Button
+                type="text"
+                className="workspace-row-action"
+                aria-label={`Email checkout link for ${link.title}`}
+                icon={<MailOutlined />}
+                onClick={() => setSendingLink(link)}
+              />
+            </Tooltip>
+          )}
+        </div>
       ),
     },
   ];
@@ -271,7 +227,7 @@ function Payments() {
         <div>
           <div className="eyebrow">PAYMENT LINKS</div>
           <h1>Payment links</h1>
-          <p>Create, share, and keep track of payment requests.</p>
+          <p>Create, email, and keep track of checkout links.</p>
         </div>
         <Button
           type="primary"
@@ -299,14 +255,14 @@ function Payments() {
           iconClass="stat-icon-blue"
           label="Paid requests"
           value={String(paidCount)}
-          note="Successfully completed"
+          note="Verified by Paystack"
         />
         <SummaryCard
           icon={<DollarOutlined />}
           iconClass="stat-icon-green"
-          label="Collected from links"
+          label="Expected paid volume"
           value={formatCurrency(collectedAmount)}
-          note="Across paid requests"
+          note="From verified payment links"
         />
         <SummaryCard
           icon={<ClockCircleOutlined />}
@@ -321,7 +277,7 @@ function Payments() {
         <Input
           allowClear
           prefix={<SearchOutlined />}
-          placeholder="Search links"
+          placeholder="Search payment links"
           aria-label="Search payment links"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -345,9 +301,10 @@ function Payments() {
           rowKey="id"
           columns={columns}
           dataSource={filteredLinks}
+          loading={loading}
           scroll={{ x: 780 }}
           pagination={{
-            pageSize: 6,
+            pageSize: 8,
             showSizeChanger: false,
             showTotal: (total, range) =>
               `${range[0]}-${range[1]} of ${total} links`,
@@ -363,81 +320,65 @@ function Payments() {
         />
       </Card>
 
-      <DrawerComponent
+      <CreatePaymentLinkDrawer
         open={createOpen}
         setOpen={setCreateOpen}
-        title=<div className="request-modal-title">
-          <span className="modal-icon">
-            <LinkOutlined />
-          </span>
-          <span>
-            <strong>Create payment link</strong>
-            <small>Prepare a request for your customer</small>
-          </span>
-        </div>
+        onCreated={(link) => setLinks((current) => [link, ...current])}
+      />
+
+      <DrawerComponent
+        open={sendingLink !== null}
+        setOpen={(open) => {
+          const nextOpen =
+            typeof open === "function" ? open(sendingLink !== null) : open;
+          if (!nextOpen) {
+            form.resetFields();
+            setSendingLink(null);
+          }
+        }}
+        title={
+          <div className="request-modal-title">
+            <span className="modal-icon">
+              <MailOutlined />
+            </span>
+            <span>
+              <strong>Email checkout link</strong>
+              <small>{sendingLink?.title}</small>
+            </span>
+          </div>
+        }
       >
         <Form
           form={form}
           layout="vertical"
           requiredMark={false}
-          onFinish={createLink}
+          onFinish={sendLink}
           className="request-form"
         >
           <Form.Item
-            label="Request description"
-            name="title"
-            rules={[{ required: true, message: "Add a short description." }]}
-          >
-            <Input size="large" placeholder="e.g. Website design deposit" />
-          </Form.Item>
-          <Form.Item
-            label="Customer name"
-            name="customer"
-            rules={[{ required: true, message: "Enter the customer's name." }]}
-          >
-            <Input size="large" placeholder="e.g. Alex Morgan" />
-          </Form.Item>
-          <Form.Item
-            label="Customer email"
+            label="Recipient email"
             name="email"
             rules={[
-              { required: true, message: "Enter the customer's email." },
+              { required: true, message: "Enter the recipient's email." },
               { type: "email", message: "Enter a valid email address." },
             ]}
           >
-            <Input size="large" placeholder="alex@example.com" />
-          </Form.Item>
-          <Form.Item
-            label="Amount (KES)"
-            name="amount"
-            rules={[
-              { required: true, message: "Enter an amount." },
-              {
-                type: "number",
-                min: 1,
-                message: "Amount must be greater than zero.",
-              },
-            ]}
-          >
-            <InputNumber<number>
-              size="large"
-              min={1}
-              precision={0}
-              placeholder="0"
-              className="amount-input"
-            />
+            <Input size="large" placeholder="customer@example.com" />
           </Form.Item>
           <div className="request-form-actions">
             <Button
-              onClick={() => {
-                setCreateOpen(false);
-                form.resetFields();
-              }}
+              onClick={() => setSendingLink(null)}
+              disabled={sending}
             >
               Cancel
             </Button>
-            <Button type="primary" htmlType="submit" icon={<PlusOutlined />}>
-              Create preview link
+            <Button
+              type="primary"
+              htmlType="submit"
+              icon={<MailOutlined />}
+              loading={sending}
+            >
+              Send link
             </Button>
           </div>
         </Form>

@@ -2,16 +2,31 @@ import { randomBytes } from "node:crypto";
 import { Types } from "mongoose";
 import { BadRequestError } from "../../common/errors/BadRequestError";
 import { NotFoundError } from "../../common/errors/NotFoundError";
-import { PaymentLinkModel, type PaymentLinkRecord } from "./payment.model";
+import { env } from "../../config/env";
+import { UserModel } from "../Users/user.model";
+import { transporter } from "../../utils/mailer";
+import {
+  PaymentLinkModel,
+  type PaymentCurrency,
+  type PaymentLinkRecord,
+} from "./payment.model";
 
 export interface CreatePaymentLinkInput {
   title: string;
-  customer: string;
-  email: string;
-  amount: number;
+  expectedAmount: number;
+  currency: PaymentCurrency;
 }
 
 export type UpdatePaymentLinkInput = Partial<CreatePaymentLinkInput>;
+
+export interface PublicCheckoutDetails {
+  code: string;
+  title: string;
+  expectedAmount: number;
+  currency: PaymentCurrency;
+  status: PaymentLinkRecord["status"];
+  merchantName: string;
+}
 
 const assertMerchantId = (merchantId: string) => {
   if (!Types.ObjectId.isValid(merchantId)) {
@@ -27,7 +42,7 @@ const validatePaymentLinkInput = (
     throw new BadRequestError("Payment link details are required");
   }
 
-  const allowedFields = new Set(["title", "customer", "email", "amount"]);
+  const allowedFields = new Set(["title", "expectedAmount", "currency"]);
   const invalidFields = Object.keys(input).filter(
     (field) => !allowedFields.has(field),
   );
@@ -42,29 +57,33 @@ const validatePaymentLinkInput = (
       throw new BadRequestError("Payment description is required");
     }
   }
-  if (requireAll || input.customer !== undefined) {
-    if (typeof input.customer !== "string" || !input.customer.trim()) {
-      throw new BadRequestError("Customer name is required");
+  if (requireAll || input.expectedAmount !== undefined) {
+    if (
+      typeof input.expectedAmount !== "number" ||
+      !Number.isFinite(input.expectedAmount) ||
+      input.expectedAmount < 1 ||
+      !Number.isSafeInteger(input.expectedAmount * 100)
+    ) {
+      throw new BadRequestError("Enter a valid payment amount");
     }
   }
-  if (requireAll || input.email !== undefined) {
-    if (
-      typeof input.email !== "string" ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim())
-    ) {
-      throw new BadRequestError("A valid customer email is required");
-    }
-  }
-  if (requireAll || input.amount !== undefined) {
-    if (
-      typeof input.amount !== "number" ||
-      !Number.isFinite(input.amount) ||
-      input.amount < 1
-    ) {
-      throw new BadRequestError("Amount must be greater than zero");
-    }
+  if (
+    (requireAll || input.currency !== undefined) &&
+    input.currency !== "KES"
+  ) {
+    throw new BadRequestError("Only KES payments are currently supported");
   }
 };
+
+const frontendBaseUrl = () => {
+  const configuredOrigin = env.FRONTEND_URL.split(",")[0]?.trim();
+  if (!configuredOrigin) throw new Error("Frontend URL is not configured");
+  return new URL(configuredOrigin).origin;
+};
+
+const isEmail = (email: unknown): email is string =>
+  typeof email === "string" &&
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
 export class PaymentService {
   static async list(merchantId: string): Promise<PaymentLinkRecord[]> {
@@ -91,6 +110,23 @@ export class PaymentService {
     return paymentLink;
   }
 
+  static async getPublicCheckout(code: string): Promise<PublicCheckoutDetails> {
+    const paymentLink = await PaymentLinkModel.findOne({ code })
+      .populate("merchant", "businessName")
+      .lean<PaymentLinkRecord & { merchant: { businessName?: string } }>();
+    if (!paymentLink) throw new NotFoundError("Payment link not found");
+
+    return {
+      code: paymentLink.code,
+      title: paymentLink.title,
+      expectedAmount: paymentLink.expectedAmount,
+      currency: paymentLink.currency,
+      status: paymentLink.status,
+      merchantName:
+        paymentLink.merchant?.businessName || "PayDesk merchant",
+    };
+  }
+
   static async create(
     merchantId: string,
     input: CreatePaymentLinkInput,
@@ -99,12 +135,11 @@ export class PaymentService {
     validatePaymentLinkInput(input, true);
 
     const paymentLink = await PaymentLinkModel.create({
-      ...input,
       title: input.title.trim(),
-      customer: input.customer.trim(),
-      email: input.email.trim().toLowerCase(),
+      expectedAmount: input.expectedAmount,
+      currency: input.currency,
       merchant: merchantId,
-      code: randomBytes(12).toString("hex"),
+      code: randomBytes(18).toString("hex"),
       status: "Active",
     });
     return paymentLink.toObject() as PaymentLinkRecord;
@@ -123,10 +158,6 @@ export class PaymentService {
 
     const update: UpdatePaymentLinkInput = { ...input };
     if (update.title !== undefined) update.title = update.title.trim();
-    if (update.customer !== undefined) update.customer = update.customer.trim();
-    if (update.email !== undefined) {
-      update.email = update.email.trim().toLowerCase();
-    }
 
     const paymentLink = await PaymentLinkModel.findOneAndUpdate(
       { _id: paymentLinkId, merchant: merchantId, status: "Active" },
@@ -135,5 +166,53 @@ export class PaymentService {
     ).lean<PaymentLinkRecord>();
     if (!paymentLink) throw new NotFoundError("Active payment link not found");
     return paymentLink;
+  }
+
+  static async sendPaymentLink(
+    merchantId: string,
+    paymentLinkId: string,
+    recipientEmail: unknown,
+  ): Promise<void> {
+    assertMerchantId(merchantId);
+    if (!Types.ObjectId.isValid(paymentLinkId)) {
+      throw new BadRequestError("Valid payment link ID is required");
+    }
+    if (!isEmail(recipientEmail)) {
+      throw new BadRequestError("Enter a valid recipient email address");
+    }
+
+    const paymentLink = await PaymentLinkModel.findOne({
+      _id: paymentLinkId,
+      merchant: merchantId,
+      status: "Active",
+    }).lean<PaymentLinkRecord>();
+    if (!paymentLink) throw new NotFoundError("Active payment link not found");
+
+    const checkoutUrl = new URL(
+      `/checkout/${encodeURIComponent(paymentLink.code)}`,
+      frontendBaseUrl(),
+    ).toString();
+    const merchant = await UserModel.findById(merchantId)
+      .select("businessName")
+      .lean();
+    const merchantName = merchant?.businessName || "A PayDesk merchant";
+    const formattedAmount = new Intl.NumberFormat("en-KE", {
+      style: "currency",
+      currency: paymentLink.currency,
+    }).format(paymentLink.expectedAmount);
+
+    await transporter.sendMail({
+      from: env.EMAIL_USER,
+      to: recipientEmail.trim().toLowerCase(),
+      subject: `Payment request from ${merchantName}`,
+      text: [
+        `${merchantName} sent you a payment request.`,
+        "",
+        `Description: ${paymentLink.title}`,
+        `Amount: ${formattedAmount}`,
+        "",
+        `Review and pay securely with Paystack: ${checkoutUrl}`,
+      ].join("\n"),
+    });
   }
 }

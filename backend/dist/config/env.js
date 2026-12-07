@@ -21,6 +21,9 @@ const envSchema = zod_1.z.object({
     EMAIL_PASS: zod_1.z.string().min(1),
     REDIS_URL: zod_1.z.string().min(1),
     FRONTEND_URL: zod_1.z.string().min(1),
+    PAYSTACK_SECRET_KEY: zod_1.z.string().min(1),
+    PAYSTACK_PUBLIC_KEY: zod_1.z.string().min(1),
+    PAYSTACK_WEBHOOK_SECRET: zod_1.z.string().optional(),
 });
 exports.env = envSchema.parse(process.env);
 //# sourceMappingURL=env.js.map

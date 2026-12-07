@@ -17,6 +17,9 @@ const envSchema = z.object({
   EMAIL_PASS: z.string().min(1),
   REDIS_URL: z.string().min(1),
   FRONTEND_URL: z.string().min(1),
+  PAYSTACK_SECRET_KEY: z.string().min(1),
+  PAYSTACK_PUBLIC_KEY: z.string().min(1),
+  PAYSTACK_WEBHOOK_SECRET: z.string().optional(),
 });
 
 export const env = envSchema.parse(process.env);

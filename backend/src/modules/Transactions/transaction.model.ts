@@ -1,19 +1,32 @@
 import mongoose, { type Types } from "mongoose";
+import type { PaymentCurrency } from "../Payments/payment.model";
 
-export type TransactionStatus = "Successful" | "Pending" | "Failed" | "Refunded";
+export type TransactionStatus =
+  | "Pending"
+  | "Successful"
+  | "Failed"
+  | "Review"
+  | "Refunded";
+export type MerchantNotificationStatus = "Pending" | "Sending" | "Sent";
 
 export interface TransactionRecord {
   _id: Types.ObjectId;
   merchant: Types.ObjectId;
-  paymentLink?: Types.ObjectId;
-  customer: string;
-  email: string;
+  paymentLink: Types.ObjectId;
   description: string;
-  amount: number;
-  status: TransactionStatus;
-  method: string;
   reference: string;
-  fee: number;
+  expectedAmount: number;
+  actualAmount: number | null;
+  currency: PaymentCurrency;
+  actualCurrency: string | null;
+  status: TransactionStatus;
+  paymentMethod: string | null;
+  fee: number | null;
+  receiptNumber: string | null;
+  dateOfPayment: Date | null;
+  merchantNotificationStatus: MerchantNotificationStatus;
+  merchantNotificationAttemptedAt: Date | null;
+  merchantNotifiedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -28,26 +41,38 @@ const TransactionSchema = new mongoose.Schema<TransactionRecord>(
     paymentLink: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "PaymentLink",
-      default: null,
-    },
-    customer: { type: String, trim: true, required: true },
-    email: { type: String, trim: true, lowercase: true, required: true },
-    description: { type: String, trim: true, required: true },
-    amount: { type: Number, required: true, min: 1 },
-    status: {
-      type: String,
-      enum: ["Successful", "Pending", "Failed", "Refunded"],
       required: true,
     },
-    method: { type: String, trim: true, required: true },
+    description: { type: String, trim: true, required: true },
     reference: { type: String, trim: true, required: true },
-    fee: { type: Number, min: 0, default: 0 },
+    expectedAmount: { type: Number, required: true, min: 1 },
+    actualAmount: { type: Number, min: 0, default: null },
+    currency: { type: String, enum: ["KES"], required: true },
+    actualCurrency: { type: String, default: null },
+    status: {
+      type: String,
+      enum: ["Pending", "Successful", "Failed", "Review", "Refunded"],
+      default: "Pending",
+      required: true,
+    },
+    paymentMethod: { type: String, trim: true, default: null },
+    fee: { type: Number, min: 0, default: null },
+    receiptNumber: { type: String, trim: true, default: null },
+    dateOfPayment: { type: Date, default: null },
+    merchantNotificationStatus: {
+      type: String,
+      enum: ["Pending", "Sending", "Sent"],
+      default: "Pending",
+      required: true,
+    },
+    merchantNotificationAttemptedAt: { type: Date, default: null },
+    merchantNotifiedAt: { type: Date, default: null },
   },
   { collection: "transactions", timestamps: true },
 );
 
+TransactionSchema.index({ reference: 1 }, { unique: true });
 TransactionSchema.index({ merchant: 1, createdAt: -1 });
-TransactionSchema.index({ merchant: 1, reference: 1 }, { unique: true });
 
 export const TransactionModel = mongoose.model<TransactionRecord>(
   "Transaction",

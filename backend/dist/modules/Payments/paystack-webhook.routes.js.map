@@ -1,0 +1,1 @@
+{"version":3,"file":"paystack-webhook.routes.js","sourceRoot":"","sources":["../../../src/modules/Payments/paystack-webhook.routes.ts"],"names":[],"mappings":";;AAGA,sDAIC;AAPD,qCAAiC;AACjC,+EAAsE;AAEtE,SAAgB,qBAAqB;IACnC,MAAM,MAAM,GAAG,IAAA,gBAAM,GAAE,CAAC;IACxB,MAAM,CAAC,IAAI,CAAC,WAAW,EAAE,mDAAqB,CAAC,CAAC;IAChD,OAAO,MAAM,CAAC;AAChB,CAAC"}

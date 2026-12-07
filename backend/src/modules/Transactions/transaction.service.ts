@@ -1,30 +1,51 @@
 import { Types } from "mongoose";
 import { BadRequestError } from "../../common/errors/BadRequestError";
 import { NotFoundError } from "../../common/errors/NotFoundError";
-import { PaymentLinkModel } from "../Payments/payment.model";
+import {
+  PaymentLinkModel,
+  type PaymentCurrency,
+} from "../Payments/payment.model";
 import {
   TransactionModel,
   type TransactionRecord,
   type TransactionStatus,
 } from "./transaction.model";
 
-export interface RecordTransactionInput {
+export interface CreatePendingTransactionInput {
   merchantId: string;
-  paymentLinkId?: string;
-  customer: string;
-  email: string;
+  paymentLinkId: string;
   description: string;
-  amount: number;
-  status: TransactionStatus;
-  method: string;
   reference: string;
-  fee?: number;
+  expectedAmount: number;
+  currency: PaymentCurrency;
+}
+
+export interface VerifiedTransactionResult {
+  transaction: TransactionRecord;
+  newlyProcessed: boolean;
+}
+
+export interface VerifiedPaymentData {
+  actualAmount: number;
+  actualCurrency: string;
+  paymentMethod: string | null;
+  fee: number | null;
+  receiptNumber: string | null;
+  dateOfPayment: Date | null;
 }
 
 const assertMerchantId = (merchantId: string) => {
   if (!Types.ObjectId.isValid(merchantId)) {
     throw new BadRequestError("Valid merchant ID is required");
   }
+};
+
+const requiredRecord = async (
+  query: Promise<TransactionRecord | null>,
+): Promise<TransactionRecord> => {
+  const record = await query;
+  if (!record) throw new NotFoundError("Transaction not found");
+  return record;
 };
 
 export class TransactionService {
@@ -44,72 +65,188 @@ export class TransactionService {
       throw new BadRequestError("Valid transaction ID is required");
     }
 
-    const transaction = await TransactionModel.findOne({
-      _id: transactionId,
-      merchant: merchantId,
-    }).lean<TransactionRecord>();
-    if (!transaction) throw new NotFoundError("Transaction not found");
-    return transaction;
+    return requiredRecord(
+      TransactionModel.findOne({
+        _id: transactionId,
+        merchant: merchantId,
+      }).lean<TransactionRecord>(),
+    );
   }
 
-  static async record(
-    input: RecordTransactionInput,
+  static async getByReference(reference: string): Promise<TransactionRecord> {
+    return requiredRecord(
+      TransactionModel.findOne({ reference }).lean<TransactionRecord>(),
+    );
+  }
+
+  static async markInitializationFailed(reference: string): Promise<void> {
+    await TransactionModel.updateOne(
+      { reference, status: "Pending" },
+      { $set: { status: "Failed" } },
+    );
+  }
+
+  static async createPending(
+    input: CreatePendingTransactionInput,
   ): Promise<TransactionRecord> {
-    if (!input || typeof input !== "object") {
-      throw new BadRequestError("Transaction details are required");
-    }
     assertMerchantId(input.merchantId);
+    if (!Types.ObjectId.isValid(input.paymentLinkId)) {
+      throw new BadRequestError("Valid payment link ID is required");
+    }
     if (
-      typeof input.customer !== "string" ||
-      !input.customer.trim() ||
-      typeof input.email !== "string" ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim()) ||
-      typeof input.description !== "string" ||
       !input.description.trim() ||
-      typeof input.method !== "string" ||
-      !input.method.trim() ||
-      typeof input.reference !== "string" ||
       !input.reference.trim() ||
-      !Number.isFinite(input.amount) ||
-      input.amount < 1 ||
-      !["Successful", "Pending", "Failed", "Refunded"].includes(input.status) ||
-      (input.fee !== undefined &&
-        (!Number.isFinite(input.fee) || input.fee < 0))
+      !Number.isFinite(input.expectedAmount) ||
+      input.expectedAmount < 1 ||
+      !Number.isSafeInteger(input.expectedAmount * 100)
     ) {
       throw new BadRequestError("Valid transaction details are required");
     }
-    if (
-      input.paymentLinkId !== undefined &&
-      !Types.ObjectId.isValid(input.paymentLinkId)
-    ) {
-      throw new BadRequestError("Valid payment link ID is required");
-    }
-    if (input.paymentLinkId) {
-      const paymentLink = await PaymentLinkModel.findOne({
-        _id: input.paymentLinkId,
-        merchant: input.merchantId,
-      }).select("_id");
-      if (!paymentLink) throw new NotFoundError("Payment link not found");
-    }
+
+    const paymentLink = await PaymentLinkModel.findOne({
+      _id: input.paymentLinkId,
+      merchant: input.merchantId,
+      status: "Active",
+    }).select("_id");
+    if (!paymentLink) throw new NotFoundError("Active payment link not found");
 
     const transaction = await TransactionModel.create({
       merchant: input.merchantId,
       paymentLink: input.paymentLinkId,
-      customer: input.customer.trim(),
-      email: input.email.trim().toLowerCase(),
       description: input.description.trim(),
-      amount: input.amount,
-      status: input.status,
-      method: input.method.trim(),
       reference: input.reference.trim(),
-      fee: input.fee ?? 0,
+      expectedAmount: input.expectedAmount,
+      currency: input.currency,
+      status: "Pending",
     });
-    if (input.paymentLinkId && input.status === "Successful") {
+    return transaction.toObject() as TransactionRecord;
+  }
+
+  static async markFailed(
+    reference: string,
+    data: VerifiedPaymentData,
+  ): Promise<VerifiedTransactionResult> {
+    const updated = await TransactionModel.findOneAndUpdate(
+      { reference, status: "Pending" },
+      {
+        $set: {
+          actualAmount: data.actualAmount,
+          actualCurrency: data.actualCurrency,
+          paymentMethod: data.paymentMethod,
+          fee: data.fee,
+          receiptNumber: data.receiptNumber,
+          dateOfPayment: data.dateOfPayment,
+          status: "Failed" satisfies TransactionStatus,
+        },
+      },
+      { new: true },
+    ).lean<TransactionRecord>();
+
+    if (updated) return { transaction: updated, newlyProcessed: true };
+    return {
+      transaction: await this.getByReference(reference),
+      newlyProcessed: false,
+    };
+  }
+
+  static async markReview(
+    reference: string,
+    data: VerifiedPaymentData,
+  ): Promise<VerifiedTransactionResult> {
+    const updated = await TransactionModel.findOneAndUpdate(
+      { reference, status: "Pending" },
+      {
+        $set: {
+          actualAmount: data.actualAmount,
+          actualCurrency: data.actualCurrency,
+          paymentMethod: data.paymentMethod,
+          fee: data.fee,
+          receiptNumber: data.receiptNumber,
+          dateOfPayment: data.dateOfPayment,
+          status: "Review" satisfies TransactionStatus,
+        },
+      },
+      { new: true },
+    ).lean<TransactionRecord>();
+
+    if (updated) return { transaction: updated, newlyProcessed: true };
+    return {
+      transaction: await this.getByReference(reference),
+      newlyProcessed: false,
+    };
+  }
+
+  static async markSuccessful(
+    reference: string,
+    data: VerifiedPaymentData,
+  ): Promise<VerifiedTransactionResult> {
+    const updated = await TransactionModel.findOneAndUpdate(
+      { reference, status: "Pending" },
+      {
+        $set: {
+          actualAmount: data.actualAmount,
+          actualCurrency: data.actualCurrency,
+          paymentMethod: data.paymentMethod,
+          fee: data.fee,
+          receiptNumber: data.receiptNumber,
+          dateOfPayment: data.dateOfPayment ?? new Date(),
+          status: "Successful" satisfies TransactionStatus,
+        },
+      },
+      { new: true },
+    ).lean<TransactionRecord>();
+
+    if (updated) {
       await PaymentLinkModel.updateOne(
-        { _id: input.paymentLinkId, merchant: input.merchantId },
+        { _id: updated.paymentLink, merchant: updated.merchant },
         { $set: { status: "Paid" } },
       );
+      return { transaction: updated, newlyProcessed: true };
     }
-    return transaction.toObject() as TransactionRecord;
+    return {
+      transaction: await this.getByReference(reference),
+      newlyProcessed: false,
+    };
+  }
+
+  static async claimMerchantNotification(
+    reference: string,
+  ): Promise<TransactionRecord | null> {
+    const staleClaimBefore = new Date(Date.now() - 2 * 60 * 1000);
+    return TransactionModel.findOneAndUpdate(
+      {
+        reference,
+        status: "Successful",
+        $or: [
+          { merchantNotificationStatus: "Pending" },
+          {
+            merchantNotificationStatus: "Sending",
+            merchantNotificationAttemptedAt: { $lt: staleClaimBefore },
+          },
+        ],
+      },
+      {
+        $set: {
+          merchantNotificationStatus: "Sending",
+          merchantNotificationAttemptedAt: new Date(),
+        },
+      },
+      { new: true },
+    ).lean<TransactionRecord>();
+  }
+
+  static async completeMerchantNotification(
+    reference: string,
+    sent: boolean,
+  ): Promise<void> {
+    await TransactionModel.updateOne(
+      { reference, merchantNotificationStatus: "Sending" },
+      {
+        $set: {
+          merchantNotificationStatus: sent ? "Sent" : "Pending",
+          merchantNotifiedAt: sent ? new Date() : null,
+        },
+      },
+    );
   }
 }

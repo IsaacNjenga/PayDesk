@@ -5,13 +5,13 @@ import {
   UndoOutlined,
 } from "@ant-design/icons";
 
-export const formatCurrency = (amount: number) =>
+export const formatCurrency = (amount: number, currency = "KES") =>
   new Intl.NumberFormat("en-KE", {
     style: "currency",
-    currency: "KES",
-    maximumFractionDigits: 0,
+    currency,
+    maximumFractionDigits: 2,
   }).format(amount);
-  export const getStatusConfig = (status: string) => {
+export const getStatusConfig = (status: string) => {
   switch (status) {
     case "Successful":
       return { color: "success", icon: <CheckCircleOutlined /> };

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  ArrowRightOutlined,
   CheckCircleFilled,
   LockOutlined,
   MailOutlined,
@@ -143,15 +142,12 @@ function Auth() {
               </div>
               <div>
                 <CheckCircleFilled />
-                <span>Secure Paystack checkout, coming next</span>
+                <span>Secure Paystack checkout</span>
               </div>
             </div>
           </div>
 
-          {/* <div className="showcase-footnote">
-            <SafetyCertificateOutlined />
-            <span>Built for growing businesses</span>
-          </div> */}
+     
         </div>
         <div className="showcase-orb showcase-orb-one" />
         <div className="showcase-orb showcase-orb-two" />
@@ -276,7 +272,6 @@ function Auth() {
               loading={submitting}
             >
               {isRegistering ? "Create workspace" : "Sign in"}
-              <ArrowRightOutlined />
             </Button>
           </Form>
         </div>

@@ -1,5 +1,10 @@
 /* eslint-disable react-refresh/only-export-components -- Context hooks live beside their provider. */
-import { createContext, useContext, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  type ReactNode,
+} from "react";
 import { notification } from "antd";
 
 type NotificationType = "success" | "info" | "warning" | "error";
@@ -13,14 +18,17 @@ const NotificationContext = createContext<NotificationHandler | null>(null);
 
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const [api, contextHolder] = notification.useNotification();
-  const openNotification: NotificationHandler = (type, message, title) => {
-    api[type]({
-      title: title,
-      description: message,
-      placement: "topRight",
-      duration: 3,
-    });
-  };
+  const openNotification = useCallback<NotificationHandler>(
+    (type, message, title) => {
+      api[type]({
+        title: title,
+        description: message,
+        placement: "topRight",
+        duration: 3,
+      });
+    },
+    [api],
+  );
 
   return (
     <NotificationContext.Provider value={openNotification}>

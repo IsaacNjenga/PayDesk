@@ -1,222 +1,197 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowDownOutlined,
   ArrowRightOutlined,
   ArrowUpOutlined,
-  CopyOutlined,
-  DownloadOutlined,
+  CheckCircleOutlined,
   LinkOutlined,
   PlusOutlined,
+  SearchOutlined,
   ShoppingOutlined,
   WalletOutlined,
 } from "@ant-design/icons";
-import {
-  Avatar,
-  Button,
-  Card,
-  Empty,
-  Form,
-  Input,
-  InputNumber,
-  Table,
-  Tag,
-  Tooltip,
-  type TableColumnsType,
-} from "antd";
+import { Button, Card, Empty, Table, Tag, type TableColumnsType } from "antd";
+import { format, subDays } from "date-fns";
+import { Link } from "react-router-dom";
+import CreatePaymentLinkDrawer from "../../components/CreatePaymentLinkDrawer";
 import { useAuth } from "../../contexts/authContext";
 import { useNotification } from "../../contexts/notificationContext";
-import DrawerComponent from "../../components/Drawer";
+import { api, getApiErrorMessage } from "../../services/api";
 import { formatCurrency } from "../../utils/reusables";
-import { format, formatDistanceToNow } from "date-fns";
-
-type PaymentStatus = "Paid" | "Pending" | "Failed" | "Awaiting payment";
-type Payment = {
-  id: string;
-  customer: string;
-  email: string;
-  description: string;
-  amount: number;
-  createdAt: string;
-  status: PaymentStatus;
-  linkId?: string;
-};
-type RequestFields = {
-  customer: string;
-  email: string;
-  description: string;
-  amount: number;
-};
-
-const initialPayments: Payment[] = [
-  {
-    id: "PD-10482",
-    customer: "Amina Wanjiku",
-    email: "amina@example.com",
-    description: "Brand identity package",
-    amount: 42000,
-    createdAt: "2026-12-07T09:43:00+03:00",
-    status: "Paid",
-  },
-  {
-    id: "PD-10481",
-    customer: "Kevin Otieno",
-    email: "kevin@example.com",
-    description: "Website deposit",
-    amount: 65000,
-    createdAt: "2026-12-07T09:18:00+03:00",
-    status: "Pending",
-  },
-  {
-    id: "PD-10480",
-    customer: "Nia Foods",
-    email: "accounts@niafoods.co.ke",
-    description: "Monthly retainer",
-    amount: 28000,
-    createdAt: "2026-12-06T08:00:00+03:00",
-    status: "Paid",
-  },
-  {
-    id: "PD-10479",
-    customer: "Brian Mwangi",
-    email: "brian@example.com",
-    description: "Photography session",
-    amount: 18500,
-    createdAt: "2026-12-06T04:00:00+03:00",
-    status: "Failed",
-  },
-  {
-    id: "PD-10478",
-    customer: "Malaika Studio",
-    email: "hello@malaika.studio",
-    description: "Product design sprint",
-    amount: 96000,
-    createdAt: "2026-12-02T07:00:00+03:00",
-    status: "Paid",
-  },
-];
+import type {
+  ApiResponse,
+  PaymentLink,
+  PaymentTransaction,
+  TransactionStatus,
+} from "../../types/payments";
 
 function Dashboard() {
-  const [payments, setPayments] = useState(initialPayments);
+  const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
+  const [links, setLinks] = useState<PaymentLink[]>([]);
   const [requestOpen, setRequestOpen] = useState(false);
-  const [form] = Form.useForm<RequestFields>();
+  const [loading, setLoading] = useState(true);
   const { user } = useAuth();
   const notify = useNotification();
 
-  const columns: TableColumnsType<Payment> = [
-    {
-      title: "Customer",
-      dataIndex: "customer",
-      key: "customer",
-      render: (_value, payment) => (
-        <div className="workspace-customer-cell">
-          <Avatar>{payment.customer.slice(0, 1).toUpperCase()}</Avatar>
-          <span>
-            <strong>{payment.customer}</strong>
-            <small>{payment.email}</small>
-          </span>
-        </div>
-      ),
-    },
-    {
-      title: "Payment",
-      dataIndex: "description",
-      key: "description",
-      render: (_value, payment) => (
-        <div className="workspace-primary-cell">
-          <strong>{payment.description}</strong>
-          <span>{payment.id}</span>
-        </div>
-      ),
-    },
-    {
-      title: "Date",
-      dataIndex: "createdAt",
-      key: "createdAt",
-      render: (createdAt: string) => (
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          <span>{format(createdAt, "MMM d, yyyy, p")}</span>
-          <span className="workspace-muted-cell">
-            {formatDistanceToNow(createdAt)} ago
-          </span>
-        </div>
-      ),
-    },
-    {
-      title: "Status",
-      dataIndex: "status",
-      key: "status",
-      render: (status: PaymentStatus) => <PaymentStatusTag status={status} />,
-    },
-    {
-      title: "Amount",
-      dataIndex: "amount",
-      key: "amount",
-      align: "right",
-      render: (amount: number) => (
-        <strong className="workspace-amount">{formatCurrency(amount)}</strong>
-      ),
-    },
-    {
-      title: "",
-      key: "actions",
-      align: "center",
-      render: (_value, payment) =>
-        payment.status === "Awaiting payment" ? (
-          <Tooltip title="Copy preview payment link">
-            <Button
-              type="text"
-              className="workspace-row-action"
-              aria-label={`Copy payment link for ${payment.customer}`}
-              icon={<CopyOutlined />}
-              onClick={() => void copyPaymentLink(payment)}
-            />
-          </Tooltip>
-        ) : null,
-    },
-  ];
+  useEffect(() => {
+    let active = true;
+    const loadDashboard = async () => {
+      const [transactionResult, linkResult] = await Promise.allSettled([
+        api.get<ApiResponse<PaymentTransaction[]>>("/transactions"),
+        api.get<ApiResponse<PaymentLink[]>>("/payments"),
+      ]);
 
-  const createRequest = (values: RequestFields) => {
-    const linkId = Math.random().toString(36).slice(2, 9);
-    const request: Payment = {
-      id: `PD-${Math.floor(10000 + Math.random() * 90000)}`,
-      customer: values.customer.trim(),
-      email: values.email.trim(),
-      description: values.description.trim(),
-      amount: values.amount,
-      createdAt: "Just now",
-      status: "Awaiting payment",
-      linkId,
+      if (!active) return;
+      if (transactionResult.status === "fulfilled") {
+        setTransactions(transactionResult.value.data.data);
+      } else {
+        notify(
+          "error",
+          getApiErrorMessage(
+            transactionResult.reason,
+            "Could not load recent transactions.",
+          ),
+          "Transactions unavailable",
+        );
+      }
+      if (linkResult.status === "fulfilled") {
+        setLinks(linkResult.value.data.data);
+      } else {
+        notify(
+          "error",
+          getApiErrorMessage(
+            linkResult.reason,
+            "Could not load payment links.",
+          ),
+          "Payment links unavailable",
+        );
+      }
+      setLoading(false);
     };
 
-    setPayments((current) => [request, ...current]);
-    setRequestOpen(false);
-    form.resetFields();
-    notify(
-      "success",
-      "Your payment request has been added to the preview dashboard.",
-      "Payment link created",
-    );
-  };
+    void loadDashboard();
+    return () => {
+      active = false;
+    };
+  }, [notify]);
 
-  const copyPaymentLink = async (payment: Payment) => {
-    const link = `${window.location.origin}/pay/${payment.linkId ?? payment.id}`;
-    try {
-      await navigator.clipboard.writeText(link);
-      notify("success", "The preview link is ready to share.", "Link copied");
-    } catch {
-      notify(
-        "error",
-        "Clipboard access was blocked. Copy the link from your browser address bar instead.",
-        "Couldn't copy link",
-      );
+  const successfulTransactions = transactions.filter(
+    (transaction) => transaction.status === "Successful",
+  );
+  const totalCollected = successfulTransactions.reduce(
+    (total, transaction) => total + (transaction.actualAmount ?? 0),
+    0,
+  );
+  const pendingTransactions = transactions.filter(
+    (transaction) => transaction.status === "Pending",
+  );
+  const pendingAmount = pendingTransactions.reduce(
+    (total, transaction) => total + transaction.expectedAmount,
+    0,
+  );
+  const activeLinks = links.filter((link) => link.status === "Active").length;
+  const pendingWeek = transactions.filter((transaction) => {
+    if (transaction.status !== "Successful" || !transaction.dateOfPayment) {
+      return false;
     }
-  };
-
+    return (
+      new Date(transaction.dateOfPayment).getTime() >=
+      subDays(new Date(), 7).getTime()
+    );
+  });
+  const weeklyRevenue = pendingWeek.reduce(
+    (total, transaction) => total + (transaction.actualAmount ?? 0),
+    0,
+  );
+  const chartDays = Array.from({ length: 7 }, (_, index) =>
+    subDays(new Date(), 6 - index),
+  );
+  const chartValues = chartDays.map((day) =>
+    transactions
+      .filter(
+        (transaction) =>
+          transaction.status === "Successful" &&
+          transaction.dateOfPayment &&
+          format(new Date(transaction.dateOfPayment), "yyyy-MM-dd") ===
+            format(day, "yyyy-MM-dd"),
+      )
+      .reduce(
+        (total, transaction) => total + (transaction.actualAmount ?? 0),
+        0,
+      ),
+  );
+  const chartMax = Math.max(...chartValues, 1);
+  const chartPoints = chartValues.map((value, index) => {
+    const x = (index / Math.max(chartValues.length - 1, 1)) * 720;
+    const y = 160 - (value / chartMax) * 140;
+    return `${x},${y}`;
+  });
+  const chartLine = chartPoints
+    .map((point, index) => `${index === 0 ? "M" : "L"}${point}`)
+    .join(" ");
   const merchantName =
     user?.username?.split(" ")[0] || user?.businessName || "there";
   const hour = new Date().getHours();
   const greeting =
     hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
+  const columns: TableColumnsType<PaymentTransaction> = [
+    {
+      title: "Payment",
+      dataIndex: "description",
+      key: "description",
+      ellipsis:true,
+      render: (description: string, transaction) => (
+        <div className="workspace-primary-cell">
+          <strong>{description}</strong>
+          <span>{transaction.reference}</span>
+        </div>
+      ),
+    },
+    {
+      title: "Date of payment",
+      dataIndex: "dateOfPayment",
+      key: "dateOfPayment",
+      render: (dateOfPayment: string | null) =>
+        dateOfPayment
+          ? format(new Date(dateOfPayment), "MMM d, yyyy, p")
+          : "Awaiting verification",
+    },
+    {
+      title: "Status",
+      dataIndex: "status",
+      key: "status",
+      render: (status: TransactionStatus) => (
+        <TransactionStatusTag status={status} />
+      ),
+    },
+    {
+      title: "Expected amount",
+      dataIndex: "expectedAmount",
+      key: "expectedAmount",
+      render: (amount: number, transaction) => (
+        <strong className="workspace-amount">
+          {formatCurrency(amount, transaction.currency)}
+        </strong>
+      ),
+    },
+    {
+      title: "Actual amount",
+      dataIndex: "actualAmount",
+      key: "actualAmount",
+      render: (amount: number | null, transaction) =>
+        amount === null ? (
+          <span className="workspace-muted-cell">—</span>
+        ) : (
+          <strong className="workspace-amount">
+            {formatCurrency(
+              amount,
+              transaction.actualCurrency ?? transaction.currency,
+            )}
+          </strong>
+        ),
+    },
+  ];
 
   return (
     <div className="dashboard-page" id="overview">
@@ -244,17 +219,12 @@ function Dashboard() {
             <span className="stat-icon stat-icon-green">
               <WalletOutlined />
             </span>
-            <span className="stat-period">This month</span>
+            <span className="stat-period">All time</span>
           </div>
           <div className="stat-label">Total collected</div>
-          <div className="stat-value">KES 248,500</div>
+          <div className="stat-value">{formatCurrency(totalCollected)}</div>
           <div className="stat-change positive">
-            <ArrowUpOutlined /> 18.6% <span>vs last month</span>
-          </div>
-          <div className="stat-sparkline sparkline-green" aria-hidden="true">
-            <svg viewBox="0 0 124 32" preserveAspectRatio="none">
-              <path d="M1 27 C18 23 19 26 32 19 S48 22 61 14 75 20 89 9 107 15 123 3" />
-            </svg>
+            <CheckCircleOutlined /> Paystack-verified
           </div>
         </Card>
         <Card className="stat-card dashboard-stat-card">
@@ -262,17 +232,12 @@ function Dashboard() {
             <span className="stat-icon stat-icon-blue">
               <ShoppingOutlined />
             </span>
-            <span className="stat-period">This month</span>
+            <span className="stat-period">All time</span>
           </div>
           <div className="stat-label">Successful payments</div>
-          <div className="stat-value">84</div>
-          <div className="stat-change positive">
-            <ArrowUpOutlined /> 12.4% <span>vs last month</span>
-          </div>
-          <div className="stat-sparkline sparkline-blue" aria-hidden="true">
-            <svg viewBox="0 0 124 32" preserveAspectRatio="none">
-              <path d="M1 26 C17 19 24 27 37 16 S53 21 66 13 79 16 93 9 109 13 123 3" />
-            </svg>
+          <div className="stat-value">{successfulTransactions.length}</div>
+          <div className="stat-change neutral">
+            <span>Server verified</span>
           </div>
         </Card>
         <Card className="stat-card dashboard-stat-card">
@@ -280,17 +245,12 @@ function Dashboard() {
             <span className="stat-icon stat-icon-amber">
               <LinkOutlined />
             </span>
-            <span className="stat-period">All time</span>
+            <span className="stat-period">Current</span>
           </div>
           <div className="stat-label">Open payment links</div>
-          <div className="stat-value">12</div>
+          <div className="stat-value">{activeLinks}</div>
           <div className="stat-change neutral">
-            <span className="stat-neutral-dot" /> 3 awaiting payment
-          </div>
-          <div className="stat-sparkline sparkline-amber" aria-hidden="true">
-            <svg viewBox="0 0 124 32" preserveAspectRatio="none">
-              <path d="M1 26 C14 24 21 16 34 19 S49 10 62 16 78 9 91 12 108 7 123 5" />
-            </svg>
+            <span>{pendingTransactions.length} awaiting verification</span>
           </div>
         </Card>
         <Card className="stat-card dashboard-stat-card">
@@ -298,17 +258,12 @@ function Dashboard() {
             <span className="stat-icon stat-icon-violet">
               <ArrowDownOutlined />
             </span>
-            <span className="stat-period">This month</span>
+            <span className="stat-period">Current</span>
           </div>
-          <div className="stat-label">Pending settlement</div>
-          <div className="stat-value">KES 18,200</div>
+          <div className="stat-label">Pending payments</div>
+          <div className="stat-value">{formatCurrency(pendingAmount)}</div>
           <div className="stat-change neutral">
-            <span className="settlement-date">Next payout · Dec 8</span>
-          </div>
-          <div className="stat-sparkline sparkline-violet" aria-hidden="true">
-            <svg viewBox="0 0 124 32" preserveAspectRatio="none">
-              <path d="M1 25 C17 18 24 23 37 16 S54 18 68 10 84 16 97 8 111 10 123 4" />
-            </svg>
+            <span>Awaiting Paystack verification</span>
           </div>
         </Card>
       </section>
@@ -318,28 +273,25 @@ function Dashboard() {
           <div className="section-heading">
             <div>
               <h2>Revenue overview</h2>
-              <p>Track how your business is doing</p>
+              <p>Verified payments received in the last seven days</p>
             </div>
+            <Tag color="success">KES</Tag>
           </div>
           <div className="revenue-summary">
-            <strong>KES 82,450</strong>
-            <span className="positive">
-              <ArrowUpOutlined /> 8.2%
-            </span>
-            <span>compared to last week</span>
+            <strong>{formatCurrency(weeklyRevenue)}</strong>
+            <span>last seven days</span>
           </div>
           <div className="revenue-chart">
             <div className="chart-grid-lines" aria-hidden="true">
-              <span>KES 30k</span>
-              <span>KES 20k</span>
-              <span>KES 10k</span>
+              <span>{formatCurrency(chartMax)}</span>
+              <span>{formatCurrency(chartMax / 2)}</span>
               <span>0</span>
             </div>
             <svg
               viewBox="0 0 720 188"
               preserveAspectRatio="none"
               role="img"
-              aria-label="Revenue chart showing an upward trend across the last seven days"
+              aria-label="Verified revenue across the last seven days"
             >
               <defs>
                 <linearGradient id="revenueFill" x1="0" x2="0" y1="0" y2="1">
@@ -348,27 +300,23 @@ function Dashboard() {
                 </linearGradient>
               </defs>
               <path
-                d="M0 148 C38 135 55 140 95 120 S151 132 190 96 242 110 286 89 340 101 383 73 435 91 478 60 531 72 575 40 632 60 670 30 700 42 720 18 V188 H0Z"
+                d={`${chartLine} L720 188 L0 188 Z`}
                 fill="url(#revenueFill)"
               />
               <path
-                d="M0 148 C38 135 55 140 95 120 S151 132 190 96 242 110 286 89 340 101 383 73 435 91 478 60 531 72 575 40 632 60 670 30 700 42 720 18"
+                d={chartLine}
                 fill="none"
                 stroke="#12a66a"
                 strokeWidth="3"
                 strokeLinecap="round"
+                strokeLinejoin="round"
               />
-              <circle cx="720" cy="18" r="5" fill="#12a66a" />
             </svg>
           </div>
           <div className="chart-days" aria-hidden="true">
-            <span>Mon</span>
-            <span>Tue</span>
-            <span>Wed</span>
-            <span>Thu</span>
-            <span>Fri</span>
-            <span>Sat</span>
-            <span>Sun</span>
+            {chartDays.map((day) => (
+              <span key={day.toISOString()}>{format(day, "EEE")}</span>
+            ))}
           </div>
         </Card>
 
@@ -389,20 +337,24 @@ function Dashboard() {
             </span>
             <span className="quick-action-copy">
               <strong>Create a payment link</strong>
-              <small>Send a secure request to a customer</small>
+              <small>Email a secure Paystack checkout link</small>
             </span>
             <ArrowRightOutlined className="quick-action-arrow" />
           </button>
-          <a className="quick-action" href="#payment-links">
+          <Link className="quick-action" to="/payments">
             <span className="quick-action-icon quick-action-icon-blue">
-              <DownloadOutlined />
+              <SearchOutlined />
             </span>
             <span className="quick-action-copy">
-              <strong>Review recent activity</strong>
-              <small>See your latest payment updates</small>
+              <strong>Manage payment links</strong>
+              <small>Copy or resend an existing link</small>
             </span>
             <ArrowRightOutlined className="quick-action-arrow" />
-          </a>
+          </Link>
+          <div className="quick-action-foot">
+            <span className="online-indicator" />
+            Checkout payments are verified by Paystack
+          </div>
         </Card>
       </section>
 
@@ -413,128 +365,56 @@ function Dashboard() {
         <div className="section-heading payments-heading">
           <div>
             <h2>Recent payments</h2>
-            <p>Your latest customer activity and payment requests</p>
           </div>
         </div>
-        <Table<Payment>
+        <Table<PaymentTransaction>
           className="workspace-table dashboard-payments-table"
           rowKey="id"
           columns={columns}
-          dataSource={payments}
-          scroll={{ x: 760 }}
+          dataSource={transactions.slice(0, 5)}
+          loading={loading}
+          scroll={{ x: 900 }}
           pagination={false}
           locale={{
             emptyText: (
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="No payments match your filters."
+                description="No verified payments yet."
               />
             ),
           }}
         />
+        <div className="table-footer">
+          <span>
+            Showing <strong>{Math.min(transactions.length, 5)}</strong> of{" "}
+            <strong>{transactions.length}</strong> payments
+          </span>
+          <Link to="/transactions">
+            View transactions <ArrowUpOutlined />
+          </Link>
+        </div>
       </Card>
 
-      <DrawerComponent
+      <CreatePaymentLinkDrawer
         open={requestOpen}
         setOpen={setRequestOpen}
-        title={
-          <div className="request-modal-title">
-            <span className="modal-icon">
-              <LinkOutlined />
-            </span>
-            <span>
-              <strong>Create payment link</strong>
-              <small>Send a payment request to your customer</small>
-            </span>
-          </div>
-        }
-      >
-        <Form
-          form={form}
-          layout="vertical"
-          requiredMark={false}
-          onFinish={createRequest}
-          className="request-form"
-        >
-          <Form.Item
-            label="Customer name"
-            name="customer"
-            rules={[{ required: true, message: "Enter the customer's name." }]}
-          >
-            <Input size="large" placeholder="e.g. Kamau" />
-          </Form.Item>
-          <Form.Item
-            label="Customer email"
-            name="email"
-            rules={[
-              { required: true, message: "Enter the customer's email." },
-              { type: "email", message: "Enter a valid email address." },
-            ]}
-          >
-            <Input size="large" placeholder="kamau@example.com" />
-          </Form.Item>
-          <Form.Item
-            label="What are you charging for?"
-            name="description"
-            rules={[{ required: true, message: "Add a short description." }]}
-          >
-            <Input size="large" placeholder="e.g. Design consultation" />
-          </Form.Item>
-          <Form.Item
-            label="Amount (KES)"
-            name="amount"
-            rules={[
-              { required: true, message: "Enter an amount." },
-              {
-                type: "number",
-                min: 1,
-                message: "The amount must be greater than zero.",
-              },
-            ]}
-          >
-            <InputNumber<number>
-              size="large"
-              min={1}
-              precision={0}
-              placeholder="0"
-              className="amount-input"
-              formatter={(value) =>
-                value === undefined || value === null
-                  ? ""
-                  : `KES ${value}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
-              }
-              parser={(value) => Number(value?.replace(/[^\d]/g, ""))}
-            />
-          </Form.Item>
-          <div className="request-form-actions">
-            <Button
-              onClick={() => {
-                setRequestOpen(false);
-                form.resetFields();
-              }}
-            >
-              Cancel
-            </Button>
-            <Button type="primary" htmlType="submit" icon={<PlusOutlined />}>
-              Create preview link
-            </Button>
-          </div>
-        </Form>
-      </DrawerComponent>
+        onCreated={(link) => setLinks((current) => [link, ...current])}
+      />
     </div>
   );
 }
 
-function PaymentStatusTag({ status }: { status: PaymentStatus }) {
+function TransactionStatusTag({ status }: { status: TransactionStatus }) {
   const color =
-    status === "Paid"
+    status === "Successful"
       ? "success"
-      : status === "Failed"
-        ? "error"
-        : status === "Pending"
+      : status === "Pending"
+        ? "processing"
+        : status === "Review"
           ? "warning"
-          : "processing";
-
+          : status === "Refunded"
+            ? "gold"
+            : "error";
   return (
     <Tag variant="solid" color={color}>
       {status}

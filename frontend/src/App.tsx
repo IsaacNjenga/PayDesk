@@ -9,6 +9,12 @@ import Dashboard from "./pages/Dashboard";
 import Transactions from "./pages/Transactions";
 import Payments from "./pages/Payments";
 import Settings from "./pages/Settings";
+import {
+  CheckoutPage,
+  CheckoutResultPage,
+  PaymentFailurePage,
+  PaymentReceiptPage,
+} from "./pages/Checkout";
 import ProtectedRoutes from "./utils/ProtectedRoute";
 import { getAntdTheme, globalStyles } from "./utils/uiConfig";
 import "./App.css";
@@ -34,6 +40,20 @@ function App() {
       <div data-theme={mode}>
         {isAuthenticated ? (
           <Routes>
+            <Route path="/checkout/:code" element={<CheckoutPage />} />
+            <Route path="/checkout/result" element={<CheckoutResultPage />} />
+            <Route
+              path="/checkout/success/:reference"
+              element={<PaymentReceiptPage successPage />}
+            />
+            <Route
+              path="/checkout/receipt/:reference"
+              element={<PaymentReceiptPage />}
+            />
+            <Route
+              path="/checkout/failure/:reference"
+              element={<PaymentFailurePage />}
+            />
             <Route
               path="/"
               element={
@@ -50,7 +70,23 @@ function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         ) : (
-          <Auth />
+          <Routes>
+            <Route path="/checkout/:code" element={<CheckoutPage />} />
+            <Route path="/checkout/result" element={<CheckoutResultPage />} />
+            <Route
+              path="/checkout/success/:reference"
+              element={<PaymentReceiptPage successPage />}
+            />
+            <Route
+              path="/checkout/receipt/:reference"
+              element={<PaymentReceiptPage />}
+            />
+            <Route
+              path="/checkout/failure/:reference"
+              element={<PaymentFailurePage />}
+            />
+            <Route path="*" element={<Auth />} />
+          </Routes>
         )}
       </div>
     </ConfigProvider>

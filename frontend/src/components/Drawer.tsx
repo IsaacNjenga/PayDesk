@@ -21,7 +21,7 @@ const DrawerComponent: React.FC<DrawerComponentProps> = ({
       <Drawer
         title={title || ""}
         placement="right"
-        size={500}
+        size={550}
         onClose={() => setOpen(false)}
         open={open}
       >
