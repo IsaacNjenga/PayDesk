@@ -375,7 +375,6 @@ function Payments() {
             <Button
               type="primary"
               htmlType="submit"
-              icon={<MailOutlined />}
               loading={sending}
             >
               Send link

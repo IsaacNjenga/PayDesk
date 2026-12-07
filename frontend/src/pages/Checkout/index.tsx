@@ -308,14 +308,14 @@ function PaymentReceiptPage({ successPage = false }: CheckoutProps) {
           </div>
           <div className="receipt-amount">
             <span>Amount paid</span>
-            <strong>
+            <strong style={{color:'green'}}>
               {formatCurrency(
                 transaction.actualAmount ?? transaction.expectedAmount,
                 transaction.actualCurrency ?? transaction.currency,
               )}
             </strong>
           </div>
-          <Descriptions column={1} className="receipt-descriptions">
+          <Descriptions bordered column={1} className="receipt-descriptions">
             <Descriptions.Item label="Payment description">
               {transaction.description}
             </Descriptions.Item>
