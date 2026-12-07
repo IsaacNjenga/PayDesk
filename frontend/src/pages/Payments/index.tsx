@@ -316,33 +316,29 @@ function Payments() {
         />
       </section>
 
+      <div className="workspace-table-filters">
+        <Input
+          allowClear
+          prefix={<SearchOutlined />}
+          placeholder="Search links"
+          aria-label="Search payment links"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <Select
+          aria-label="Filter payment links by status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { label: "All statuses", value: "All statuses" },
+            { label: "Active", value: "Active" },
+            { label: "Paid", value: "Paid" },
+            { label: "Expired", value: "Expired" },
+          ]}
+        />
+      </div>
+
       <section className="surface-card workspace-table-card">
-        <div className="workspace-table-heading">
-          <div>
-            <h2>All payment links</h2>
-          </div>
-          <div className="workspace-table-filters">
-            <Input
-              allowClear
-              prefix={<SearchOutlined />}
-              placeholder="Search links"
-              aria-label="Search payment links"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            <Select
-              aria-label="Filter payment links by status"
-              value={statusFilter}
-              onChange={setStatusFilter}
-              options={[
-                { label: "All statuses", value: "All statuses" },
-                { label: "Active", value: "Active" },
-                { label: "Paid", value: "Paid" },
-                { label: "Expired", value: "Expired" },
-              ]}
-            />
-          </div>
-        </div>
         <Table<PaymentLink>
           className="workspace-table"
           rowKey="id"

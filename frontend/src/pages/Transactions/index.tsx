@@ -5,7 +5,6 @@ import {
   CloseCircleOutlined,
   DollarOutlined,
   SwapOutlined,
-  EyeOutlined,
   SearchOutlined,
   LinkOutlined,
 } from "@ant-design/icons";
@@ -223,7 +222,14 @@ function Transactions() {
         </div>
       ),
     },
-
+    {
+      title: "Amount",
+      dataIndex: "amount",
+      key: "amount",
+      render: (amount: number) => (
+        <strong className="workspace-amount">{formatCurrency(amount)}</strong>
+      ),
+    },
     {
       title: "Payment method",
       dataIndex: "method",
@@ -236,6 +242,7 @@ function Transactions() {
       title: "Status",
       dataIndex: "status",
       key: "status",
+      align: "center",
       render: (status: TransactionStatus) => (
         <Tag
           variant="solid"
@@ -253,27 +260,21 @@ function Transactions() {
         </Tag>
       ),
     },
+
     {
-      title: "Amount",
-      dataIndex: "amount",
-      key: "amount",
-      align: "right",
-      render: (amount: number) => (
-        <strong className="workspace-amount">{formatCurrency(amount)}</strong>
-      ),
-    },
-    {
-      title: " ",
+      title: "",
       key: "actions",
-      align: "right",
+      align: "center",
       render: (_value, transaction) => (
         <Button
           type="text"
           className="workspace-row-action"
-          icon={<EyeOutlined />}
+          // icon={<EyeOutlined />}
           aria-label={`View transaction ${transaction.id}`}
           onClick={() => setSelectedTransaction(transaction)}
-        />
+        >
+          View
+        </Button>
       ),
     },
   ];
@@ -287,7 +288,6 @@ function Transactions() {
           <p>Track payment outcomes and review transaction details.</p>
         </div>
       </header>
-
       <section
         className="stats-grid workspace-stats"
         aria-label="Transaction summary"
@@ -321,46 +321,41 @@ function Transactions() {
           note="Needs follow-up"
         />
       </section>
+      <div className="workspace-table-filters transaction-filters">
+        <Input
+          allowClear
+          prefix={<SearchOutlined />}
+          placeholder="Search transactions"
+          aria-label="Search transactions"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <Select
+          aria-label="Filter transactions by status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { label: "All statuses", value: "All statuses" },
+            { label: "Successful", value: "Successful" },
+            { label: "Pending", value: "Pending" },
+            { label: "Failed", value: "Failed" },
+            { label: "Refunded", value: "Refunded" },
+          ]}
+        />
+        <Select
+          aria-label="Filter transactions by payment method"
+          value={methodFilter}
+          onChange={setMethodFilter}
+          options={[
+            { label: "All methods", value: "All methods" },
+            ...Array.from(new Set(transactions.map((item) => item.method))).map(
+              (method) => ({ label: method, value: method }),
+            ),
+          ]}
+        />
+      </div>
 
       <section className="surface-card workspace-table-card">
-        <div className="workspace-table-heading">
-          <div>
-            <h2>All transactions</h2>
-          </div>
-          <div className="workspace-table-filters transaction-filters">
-            <Input
-              allowClear
-              prefix={<SearchOutlined />}
-              placeholder="Search transactions"
-              aria-label="Search transactions"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            <Select
-              aria-label="Filter transactions by status"
-              value={statusFilter}
-              onChange={setStatusFilter}
-              options={[
-                { label: "All statuses", value: "All statuses" },
-                { label: "Successful", value: "Successful" },
-                { label: "Pending", value: "Pending" },
-                { label: "Failed", value: "Failed" },
-                { label: "Refunded", value: "Refunded" },
-              ]}
-            />
-            <Select
-              aria-label="Filter transactions by payment method"
-              value={methodFilter}
-              onChange={setMethodFilter}
-              options={[
-                { label: "All methods", value: "All methods" },
-                ...Array.from(
-                  new Set(transactions.map((item) => item.method)),
-                ).map((method) => ({ label: method, value: method })),
-              ]}
-            />
-          </div>
-        </div>
         <Table<Transaction>
           className="workspace-table"
           rowKey="id"
@@ -383,7 +378,6 @@ function Transactions() {
           }}
         />
       </section>
-
       <DrawerComponent
         open={selectedTransaction !== null}
         setOpen={(open) => {
