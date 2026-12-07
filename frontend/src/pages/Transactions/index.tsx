@@ -4,22 +4,32 @@ import {
   ClockCircleOutlined,
   CloseCircleOutlined,
   DollarOutlined,
+  SwapOutlined,
   EyeOutlined,
   SearchOutlined,
-  WalletOutlined,
+  LinkOutlined,
 } from "@ant-design/icons";
 import {
+  Avatar,
   Button,
+  Card,
+  Divider,
   Descriptions,
   Empty,
   Input,
-  Modal,
   Select,
+  Space,
   Table,
   Tag,
+  Typography,
   type TableColumnsType,
 } from "antd";
 import type { ReactNode } from "react";
+import DrawerComponent from "../../components/Drawer";
+import { format } from "date-fns";
+import { formatCurrency, getStatusConfig } from "../../utils/reusables";
+
+const { Text } = Typography;
 
 type TransactionStatus = "Successful" | "Pending" | "Failed" | "Refunded";
 type Transaction = {
@@ -43,7 +53,7 @@ const transactions: Transaction[] = [
     email: "amina@example.com",
     description: "Brand identity package",
     amount: 42000,
-    date: "Today, 10:42 AM",
+    date: "2026-12-07T10:42:00+03:00",
     status: "Successful",
     method: "Visa ending 4242",
     reference: "PAY-8X2Q7M1",
@@ -56,7 +66,7 @@ const transactions: Transaction[] = [
     email: "kevin@example.com",
     description: "Website deposit",
     amount: 65000,
-    date: "Today, 9:18 AM",
+    date: "2026-12-07T09:18:00+03:00",
     status: "Pending",
     method: "Mobile money",
     reference: "PAY-4R9N2K6",
@@ -69,7 +79,7 @@ const transactions: Transaction[] = [
     email: "accounts@niafoods.co.ke",
     description: "Monthly retainer",
     amount: 28000,
-    date: "Yesterday, 4:06 PM",
+    date: "2026-12-06T16:06:00+03:00",
     status: "Successful",
     method: "Bank transfer",
     reference: "PAY-6F1B8D3",
@@ -82,7 +92,7 @@ const transactions: Transaction[] = [
     email: "brian@example.com",
     description: "Photography session",
     amount: 18500,
-    date: "Yesterday, 1:32 PM",
+    date: "2026-12-06T13:32:00+03:00",
     status: "Failed",
     method: "Visa ending 1928",
     reference: "PAY-2C7L5H9",
@@ -95,7 +105,7 @@ const transactions: Transaction[] = [
     email: "hello@malaika.studio",
     description: "Product design sprint",
     amount: 96000,
-    date: "Dec 2, 2026, 11:24 AM",
+    date: "2026-12-02T11:24:00+03:00",
     status: "Successful",
     method: "Mobile money",
     reference: "PAY-3J8W1P4",
@@ -108,7 +118,7 @@ const transactions: Transaction[] = [
     email: "wanjiru@example.com",
     description: "Consultation call",
     amount: 8500,
-    date: "Dec 1, 2026, 3:50 PM",
+    date: "2026-12-01T15:50:00+03:00",
     status: "Refunded",
     method: "Mastercard ending 6630",
     reference: "PAY-9T5A4E2",
@@ -121,7 +131,7 @@ const transactions: Transaction[] = [
     email: "peter@example.com",
     description: "Quarterly support",
     amount: 54000,
-    date: "Nov 29, 2026, 9:12 AM",
+    date: "2026-11-29T09:12:00+03:00",
     status: "Successful",
     method: "Bank transfer",
     reference: "PAY-7M3D6K8",
@@ -134,7 +144,7 @@ const transactions: Transaction[] = [
     email: "finance@zuri.co.ke",
     description: "Event sponsorship",
     amount: 125000,
-    date: "Nov 28, 2026, 2:37 PM",
+    date: "2026-11-28T14:37:00+03:00",
     status: "Failed",
     method: "Visa ending 7011",
     reference: "PAY-1G6V9R2",
@@ -142,13 +152,6 @@ const transactions: Transaction[] = [
     linkId: "PL-2041",
   },
 ];
-
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat("en-KE", {
-    style: "currency",
-    currency: "KES",
-    maximumFractionDigits: 0,
-  }).format(amount);
 
 function Transactions() {
   const [search, setSearch] = useState("");
@@ -161,8 +164,7 @@ function Transactions() {
     const query = search.trim().toLowerCase();
     return transactions.filter((transaction) => {
       const matchesStatus =
-        statusFilter === "All statuses" ||
-        transaction.status === statusFilter;
+        statusFilter === "All statuses" || transaction.status === statusFilter;
       const matchesMethod =
         methodFilter === "All methods" || transaction.method === methodFilter;
       const matchesSearch =
@@ -197,25 +199,12 @@ function Transactions() {
 
   const columns: TableColumnsType<Transaction> = [
     {
-      title: "Transaction",
-      dataIndex: "id",
-      key: "id",
-      render: (_value, transaction) => (
-        <div className="workspace-primary-cell">
-          <strong>{transaction.id}</strong>
-          <span>{transaction.date}</span>
-        </div>
-      ),
-    },
-    {
       title: "Customer",
       dataIndex: "customer",
       key: "customer",
       render: (_value, transaction) => (
         <div className="workspace-customer-cell">
-          <span className="workspace-avatar">
-            {transaction.customer.charAt(0).toUpperCase()}
-          </span>
+          <Avatar>{transaction.customer.charAt(0).toUpperCase()}</Avatar>
           <span>
             <strong>{transaction.customer}</strong>
             <small>{transaction.email}</small>
@@ -224,14 +213,23 @@ function Transactions() {
       ),
     },
     {
+      title: "Transaction",
+      dataIndex: "id",
+      key: "id",
+      render: (_value, transaction) => (
+        <div className="workspace-primary-cell">
+          <strong>{transaction.id}</strong>
+          <span>{format(transaction.date, "MMM d, yyyy, p")}</span>
+        </div>
+      ),
+    },
+
+    {
       title: "Payment method",
       dataIndex: "method",
       key: "method",
       render: (method: string) => (
-        <span className="workspace-method-cell">
-          <WalletOutlined />
-          {method}
-        </span>
+        <span className="workspace-method-cell">{method}</span>
       ),
     },
     {
@@ -240,14 +238,15 @@ function Transactions() {
       key: "status",
       render: (status: TransactionStatus) => (
         <Tag
+          variant="solid"
           color={
             status === "Successful"
-              ? "success"
+              ? "lime"
               : status === "Pending"
                 ? "processing"
                 : status === "Failed"
                   ? "error"
-                  : "default"
+                  : "gold"
           }
         >
           {status}
@@ -289,15 +288,10 @@ function Transactions() {
         </div>
       </header>
 
-      <div className="dashboard-notice">
-        <span className="notice-icon"><WalletOutlined /></span>
-        <p>
-          These are sample transactions for preview only. Live payment
-          processing is not connected.
-        </p>
-      </div>
-
-      <section className="stats-grid workspace-stats" aria-label="Transaction summary">
+      <section
+        className="stats-grid workspace-stats"
+        aria-label="Transaction summary"
+      >
         <SummaryCard
           icon={<CheckCircleOutlined />}
           iconClass="stat-icon-green"
@@ -332,7 +326,6 @@ function Transactions() {
         <div className="workspace-table-heading">
           <div>
             <h2>All transactions</h2>
-            <p>Search your payment activity and inspect individual records.</p>
           </div>
           <div className="workspace-table-filters transaction-filters">
             <Input
@@ -361,9 +354,9 @@ function Transactions() {
               onChange={setMethodFilter}
               options={[
                 { label: "All methods", value: "All methods" },
-                ...Array.from(new Set(transactions.map((item) => item.method))).map(
-                  (method) => ({ label: method, value: method }),
-                ),
+                ...Array.from(
+                  new Set(transactions.map((item) => item.method)),
+                ).map((method) => ({ label: method, value: method })),
               ]}
             />
           </div>
@@ -377,71 +370,135 @@ function Transactions() {
           pagination={{
             pageSize: 6,
             showSizeChanger: false,
-            showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} transactions`,
+            showTotal: (total, range) =>
+              `${range[0]}-${range[1]} of ${total} transactions`,
           }}
           locale={{
-            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No transactions match your filters." />,
+            emptyText: (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description="No transactions match your filters."
+              />
+            ),
           }}
         />
       </section>
 
-      <Modal
-        title="Transaction details"
+      <DrawerComponent
         open={selectedTransaction !== null}
-        onCancel={() => setSelectedTransaction(null)}
-        footer={
-          <Button onClick={() => setSelectedTransaction(null)}>Close</Button>
-        }
-        centered
+        setOpen={(open) => {
+          const isOpen =
+            typeof open === "function"
+              ? open(selectedTransaction !== null)
+              : open;
+          if (!isOpen) setSelectedTransaction(null);
+        }}
+        title=<div className="request-modal-title">
+          <span className="modal-icon">
+            <SwapOutlined />
+          </span>
+          <span>
+            <strong>Transaction Details</strong>
+            {/* <small>Prepare a request for your customer</small> */}
+          </span>
+        </div>
       >
         {selectedTransaction && (
-          <div className="transaction-details">
-            <div className="transaction-details-summary">
-              <span className="details-label">Transaction amount</span>
-              <strong>{formatCurrency(selectedTransaction.amount)}</strong>
+          <Card
+            size="small"
+            title="Transaction Details"
+            className="transaction-details-card"
+            extra={
               <Tag
-                color={
-                  selectedTransaction.status === "Successful"
-                    ? "success"
-                    : selectedTransaction.status === "Pending"
-                      ? "processing"
-                      : selectedTransaction.status === "Failed"
-                        ? "error"
-                        : "default"
-                }
+                variant="solid"
+                color={getStatusConfig(selectedTransaction.status).color}
+                icon={getStatusConfig(selectedTransaction.status).icon}
+                style={{ margin: 0, paddingInline: 8, paddingBlock: 2 }}
               >
                 {selectedTransaction.status}
               </Tag>
+            }
+          >
+            {/* Summary Header */}
+            <div style={{ textAlign: "center", padding: "12px 0 16px" }}>
+              <Text type="secondary" style={{ fontSize: 13 }}>
+                Transaction Amount
+              </Text>
+              <div
+                style={{
+                  fontSize: 28,
+                  fontWeight: 600,
+                  lineHeight: 1.2,
+                  marginTop: 4,
+                }}
+              >
+                {formatCurrency(selectedTransaction.amount)}
+              </div>
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                Fee: {formatCurrency(selectedTransaction.fee)}
+              </Text>
             </div>
-            <Descriptions column={1} size="small" className="transaction-descriptions">
+
+            <Divider style={{ margin: "4px 0 16px 0" }} />
+
+            {/* Metadata Descriptions */}
+            <Descriptions
+              column={1}
+              size="small"
+              bordered={false}
+              labelStyle={{ color: "#8c8c8c", width: "130px" }}
+              contentStyle={{ fontWeight: 500 }}
+              className="transaction-descriptions"
+            >
               <Descriptions.Item label="Transaction ID">
-                {selectedTransaction.id}
+                <Space>
+                  <Text copyable={{ text: selectedTransaction.id }}>
+                    {selectedTransaction.id}
+                  </Text>
+                </Space>
               </Descriptions.Item>
+
               <Descriptions.Item label="Customer">
-                {selectedTransaction.customer} ({selectedTransaction.email})
+                <div
+                  style={{ display: "flex", flexDirection: "column", gap: 2 }}
+                >
+                  <div>{selectedTransaction.customer}</div>
+                  <Text type="secondary" style={{ fontSize: 12 }}>
+                    {selectedTransaction.email}
+                  </Text>
+                </div>
               </Descriptions.Item>
+
               <Descriptions.Item label="Description">
                 {selectedTransaction.description}
               </Descriptions.Item>
+
               <Descriptions.Item label="Payment method">
                 {selectedTransaction.method}
               </Descriptions.Item>
-              <Descriptions.Item label="Payment reference">
-                {selectedTransaction.reference}
+
+              <Descriptions.Item label="Reference">
+                <Space>
+                  <Text code copyable={{ text: selectedTransaction.reference }}>
+                    {selectedTransaction.reference}
+                  </Text>
+                </Space>
               </Descriptions.Item>
-              <Descriptions.Item label="Payment link">
-                {selectedTransaction.linkId}
+
+              <Descriptions.Item label="Payment link ID">
+                <Space size={4}>
+                  <LinkOutlined style={{ color: "#1677ff" }} />
+                  <Text type="secondary">{selectedTransaction.linkId}</Text>
+                </Space>
               </Descriptions.Item>
-              <Descriptions.Item label="Processing fee">
-                {formatCurrency(selectedTransaction.fee)}
-              </Descriptions.Item>
+
               <Descriptions.Item label="Date">
-                {selectedTransaction.date}
+                {format(selectedTransaction.date, "MMM d, yyyy, p")}
               </Descriptions.Item>
             </Descriptions>
-          </div>
+          </Card>
         )}
-      </Modal>
+      </DrawerComponent>
     </div>
   );
 }

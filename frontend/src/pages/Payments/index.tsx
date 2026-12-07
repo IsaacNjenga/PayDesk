@@ -9,12 +9,12 @@ import {
   SearchOutlined,
 } from "@ant-design/icons";
 import {
+  Avatar,
   Button,
   Empty,
   Form,
   Input,
   InputNumber,
-  Modal,
   Select,
   Table,
   Tag,
@@ -23,6 +23,9 @@ import {
 } from "antd";
 import type { ReactNode } from "react";
 import { useNotification } from "../../contexts/notificationContext";
+import DrawerComponent from "../../components/Drawer";
+import { format, formatDistanceToNow } from "date-fns";
+import { formatCurrency } from "../../utils/reusables";
 
 type LinkStatus = "Active" | "Paid" | "Expired";
 type PaymentLink = {
@@ -49,7 +52,7 @@ const initialLinks: PaymentLink[] = [
     customer: "Amina Wanjiku",
     email: "amina@example.com",
     amount: 42000,
-    createdAt: "Today, 10:42 AM",
+    createdAt: "2026-12-07T10:42:00+03:00",
     status: "Paid",
     code: "brand-amina-2048",
   },
@@ -59,7 +62,7 @@ const initialLinks: PaymentLink[] = [
     customer: "Kevin Otieno",
     email: "kevin@example.com",
     amount: 65000,
-    createdAt: "Today, 9:18 AM",
+    createdAt: "2026-12-07T09:18:00+03:00",
     status: "Active",
     code: "website-kevin-2047",
   },
@@ -69,7 +72,7 @@ const initialLinks: PaymentLink[] = [
     customer: "Nia Foods",
     email: "accounts@niafoods.co.ke",
     amount: 28000,
-    createdAt: "Yesterday",
+    createdAt: "2026-12-06T00:00:00Z",
     status: "Paid",
     code: "retainer-nia-2046",
   },
@@ -79,7 +82,7 @@ const initialLinks: PaymentLink[] = [
     customer: "Brian Mwangi",
     email: "brian@example.com",
     amount: 18500,
-    createdAt: "Yesterday",
+    createdAt: "2026-12-06T00:00:00Z",
     status: "Expired",
     code: "photo-brian-2045",
   },
@@ -89,7 +92,7 @@ const initialLinks: PaymentLink[] = [
     customer: "Malaika Studio",
     email: "hello@malaika.studio",
     amount: 96000,
-    createdAt: "Dec 2, 2026",
+    createdAt: "2026-12-02T00:00:00Z",
     status: "Active",
     code: "design-malaika-2044",
   },
@@ -99,18 +102,11 @@ const initialLinks: PaymentLink[] = [
     customer: "Wanjiru Kamau",
     email: "wanjiru@example.com",
     amount: 8500,
-    createdAt: "Dec 1, 2026",
+    createdAt: "2026-12-01T00:00:00Z",
     status: "Paid",
     code: "consult-wanjiru-2043",
   },
 ];
-
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat("en-KE", {
-    style: "currency",
-    currency: "KES",
-    maximumFractionDigits: 0,
-  }).format(amount);
 
 function Payments() {
   const [links, setLinks] = useState(initialLinks);
@@ -188,6 +184,20 @@ function Payments() {
 
   const columns: TableColumnsType<PaymentLink> = [
     {
+      title: "Customer",
+      dataIndex: "customer",
+      key: "customer",
+      render: (_value, link) => (
+        <div className="workspace-customer-cell">
+          <Avatar>{link.customer.charAt(0).toUpperCase()}</Avatar>
+          <span>
+            <strong>{link.customer}</strong>
+            <small>{link.email}</small>
+          </span>
+        </div>
+      ),
+    },
+    {
       title: "Payment request",
       dataIndex: "title",
       key: "title",
@@ -199,19 +209,11 @@ function Payments() {
       ),
     },
     {
-      title: "Customer",
-      dataIndex: "customer",
-      key: "customer",
-      render: (_value, link) => (
-        <div className="workspace-customer-cell">
-          <span className="workspace-avatar">
-            {link.customer.charAt(0).toUpperCase()}
-          </span>
-          <span>
-            <strong>{link.customer}</strong>
-            <small>{link.email}</small>
-          </span>
-        </div>
+      title: "Amount",
+      dataIndex: "amount",
+      key: "amount",
+      render: (amount: number) => (
+        <strong className="workspace-amount">{formatCurrency(amount)}</strong>
       ),
     },
     {
@@ -219,32 +221,35 @@ function Payments() {
       dataIndex: "createdAt",
       key: "createdAt",
       render: (createdAt: string) => (
-        <span className="workspace-muted-cell">{createdAt}</span>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <span>{format(createdAt, "MMM d, yyyy, p")}</span>
+          <span className="workspace-muted-cell">
+            {formatDistanceToNow(createdAt)} ago
+          </span>
+        </div>
       ),
     },
     {
       title: "Status",
       dataIndex: "status",
       key: "status",
+      align: "center",
       render: (status: LinkStatus) => (
-        <Tag color={status === "Paid" ? "success" : status === "Active" ? "processing" : "default"}>
+        <Tag
+          variant="solid"
+          color={
+            status === "Paid" ? "lime" : status === "Active" ? "blue" : "red"
+          }
+        >
           {status}
         </Tag>
       ),
     },
-    {
-      title: "Amount",
-      dataIndex: "amount",
-      key: "amount",
-      align: "right",
-      render: (amount: number) => (
-        <strong className="workspace-amount">{formatCurrency(amount)}</strong>
-      ),
-    },
+
     {
       title: " ",
       key: "actions",
-      align: "right",
+      align: "center",
       render: (_value, link) => (
         <Tooltip title="Copy preview link">
           <Button
@@ -277,15 +282,10 @@ function Payments() {
         </Button>
       </header>
 
-      <div className="dashboard-notice">
-        <span className="notice-icon"><LinkOutlined /></span>
-        <p>
-          Sample links are stored in this page only. The preview URLs do not
-          open a checkout yet.
-        </p>
-      </div>
-
-      <section className="stats-grid workspace-stats" aria-label="Payment link summary">
+      <section
+        className="stats-grid workspace-stats"
+        aria-label="Payment link summary"
+      >
         <SummaryCard
           icon={<LinkOutlined />}
           iconClass="stat-icon-green"
@@ -320,7 +320,6 @@ function Payments() {
         <div className="workspace-table-heading">
           <div>
             <h2>All payment links</h2>
-            <p>Review and manage requests sent to your customers.</p>
           </div>
           <div className="workspace-table-filters">
             <Input
@@ -353,36 +352,33 @@ function Payments() {
           pagination={{
             pageSize: 6,
             showSizeChanger: false,
-            showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} links`,
+            showTotal: (total, range) =>
+              `${range[0]}-${range[1]} of ${total} links`,
           }}
           locale={{
-            emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No payment links match your filters." />,
+            emptyText: (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description="No payment links match your filters."
+              />
+            ),
           }}
         />
       </section>
 
-      <Modal
-        title={
-          <div className="request-modal-title">
-            <span className="modal-icon"><LinkOutlined /></span>
-            <span>
-              <strong>Create payment link</strong>
-              <small>Prepare a request for your customer</small>
-            </span>
-          </div>
-        }
+      <DrawerComponent
         open={createOpen}
-        onCancel={() => {
-          setCreateOpen(false);
-          form.resetFields();
-        }}
-        footer={null}
-        destroyOnHidden
-        centered
-      >
-        <div className="request-preview-notice">
-          This creates a local preview entry. No payment is processed.
+        setOpen={setCreateOpen}
+        title=<div className="request-modal-title">
+          <span className="modal-icon">
+            <LinkOutlined />
+          </span>
+          <span>
+            <strong>Create payment link</strong>
+            <small>Prepare a request for your customer</small>
+          </span>
         </div>
+      >
         <Form
           form={form}
           layout="vertical"
@@ -419,7 +415,11 @@ function Payments() {
             name="amount"
             rules={[
               { required: true, message: "Enter an amount." },
-              { type: "number", min: 1, message: "Amount must be greater than zero." },
+              {
+                type: "number",
+                min: 1,
+                message: "Amount must be greater than zero.",
+              },
             ]}
           >
             <InputNumber<number>
@@ -444,7 +444,7 @@ function Payments() {
             </Button>
           </div>
         </Form>
-      </Modal>
+      </DrawerComponent>
     </div>
   );
 }

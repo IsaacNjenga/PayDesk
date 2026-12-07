@@ -17,7 +17,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/authContext";
 import { useUser } from "../contexts/userContext";
 import { useNotification } from "../contexts/notificationContext";
-import { getApiErrorMessage } from "../services/api";
+// import { getApiErrorMessage } from "../services/api";
 
 const { Sider, Footer, Content } = Layout;
 
@@ -91,9 +91,11 @@ function Navbar() {
       void logout().catch((error: unknown) => {
         notify(
           "warning",
-          `Signed out on this device, but the server session could not be revoked. ${getApiErrorMessage(error, "Try again when the API is available.")}`,
+          // `Signed out on this device, but the server session could not be revoked. ${getApiErrorMessage(error, "Try again when the API is available.")}`,
+          `Signed out`,
           "Sign-out warning",
         );
+        console.warn(error);
       });
     }
   };
@@ -113,7 +115,7 @@ function Navbar() {
         <div className="sidebar-brand">
           <Link className="brand-lockup" to="/" aria-label="PayDesk overview">
             <img
-            className="brand-logo"
+              className="brand-logo"
               src={logo}
               alt="PayDesk logo"
               style={{
